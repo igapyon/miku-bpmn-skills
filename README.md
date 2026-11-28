@@ -23,6 +23,7 @@
 - [P00001 — Agent Skill の新規作成](skills/igapyon-miku-bpmn/examples/process-mining/P00001/README.md) は、Skill の構想から初稿レビューまでを題材にします。対応する親・子の BPMN 定義も同梱しています。
 - [P00002 — miku-bpmn の GitHub Release](skills/igapyon-miku-bpmn/examples/process-mining/P00002/README.md) は、version increment と commit、Draft PR、human review / merge、Release 公開、sync pull を題材にします。人の UI 操作と miku-scm の検証結果を区別します。
 - [P00101 — 同じ目的の GitHub Issue を探して作成または更新する](skills/igapyon-miku-bpmn/examples/process-mining/P00101/README.md) は、重複確認、文案のレビュー、人の承認、GitHub での反映確認を題材にします。
+- [P00201 — 同梱外部 Agent Skills を確認し、更新があれば取り込んでリリースする](skills/igapyon-miku-bpmn/examples/process-mining/P00201/README.md) は、同梱更新の判定と取り込みを行い、更新がある場合に P00002 でリリースする例です。
 
 ### 後からプロセス発見に使う作業の記録
 
@@ -48,7 +49,7 @@ Codexから `$igapyon-miku-bpmn` を呼び出します。たとえば「この a
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。開発中の初稿で、単体CLIを持たない Skill-only 製品として始めます。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。今回の公開対象は `0.4.7`（タグ `v0.4.7`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。今回の公開対象は `0.5.0`（タグ `v0.5.0`）です。
 - `npm run build:bundle:zip` で `README.md`、`LICENSE`、`skills/igapyon-miku-bpmn/` を含む `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。
