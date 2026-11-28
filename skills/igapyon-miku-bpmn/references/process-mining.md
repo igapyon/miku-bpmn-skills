@@ -16,9 +16,10 @@ Create stable evidence IDs such as `E01`. For every consequential action, decisi
 - what the activity says happened, and where in the selected record it appears;
 - who performed it or whether the actor is unknown;
 - its evidence type: `実績`, `利用者報告`, `計画`, `推定`, or `追加案`;
-- the inputs, decision reason, result, and artifact passed to the next step when recorded.
+- the inputs, decision reason, result, and artifact passed to the next step when recorded;
+- for an Agent Skill call, the full skill name, workflow, inputs passed, result, and any recorded run or operation ID.
 
-Use `実績` only for work or results directly recorded in the activity. Treat a user's later report as `利用者報告` until an independent check corroborates it. Mark an inference `推定` and name its evidence IDs and reason. Mark a useful but unobserved step `追加案`; never insert it into the observed history as if it happened.
+Identify the user's account as `利用者報告` and record the result of any independent check separately as `実績`. Mark an inference `推定` and name its evidence IDs and reason. Mark a useful but unobserved step `追加案` and keep it separate from the observed history.
 
 ## Find Process boundaries
 
@@ -45,3 +46,10 @@ Use concrete values from the case to explain the evidence, then turn case-specif
 Trace each proposed task back to its evidence and trace each in-scope evidence item forward to a task or an explicit exclusion. Confirm that the task order follows the recorded handoffs. Keep activity facts, user-reported actions, and reusable instructions visibly distinct. For a single case, explain why each candidate may transfer to another job and state that the result has not been validated against multiple cases.
 
 Save definitions only when the user requests them or adopts the candidates. Keep project-facing examples free of private daybook paths; refer to the source by a non-sensitive case description and date instead. When BPMN XML is included, keep its task order, gateways, and User Tasks aligned with the written instructions.
+
+## Validate and refine through use
+
+1. For a planned validation run, identify the definition and the path or behavior to check. Run it with the user's agreed scope, record the run in Detailed Activity Mode, and follow the [execution guide](process-execution.md).
+2. Compare the activity with the definition. Trace the start conditions, task order, decisions, inputs and outputs at each handoff, and completion conditions. Identify where the definition worked as written, where the operator or agent had to adapt, and what remained unverified. Separate actual process differences from differences in how the same steps were presented.
+3. Record the result against the evidence. If the run supports the existing definition, record which path was verified. If it exposes a gap, propose a focused change linked to the task and its evidence. When applying an accepted change, retain existing task IDs where the tasks still represent the same work and keep the written instructions and BPMN XML in sync.
+4. When the Process is run again, check the changed behavior and append its evidence alongside the earlier runs. Mark paths and guidance modes that were not exercised so a successful run can be interpreted at the right scope.
