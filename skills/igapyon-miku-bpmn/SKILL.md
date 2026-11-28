@@ -1,11 +1,11 @@
 ---
 name: igapyon-miku-bpmn
-description: Discover reusable processes from miku-daybook activities and related tasks, define them using BPMN concepts, and assemble or run a parent Process that calls user-selected processes in order. Use when the user asks to discover, define, assemble, or run a miku-bpmn process, or explicitly invokes this skill.
+description: Discover reusable processes from miku-daybook activities and related tasks, define them with BPMN, run saved processes, and assemble parent processes. Use when the user asks to discover, define, assemble, run, or refine a miku-bpmn process, or explicitly invokes this skill.
 ---
 
 # miku-bpmn
 
-Use BPMN as the reference for process terminology and structure. A reusable Process defines a unit of work. A larger Process can invoke reusable processes through Call Activities. A User Task represents a decision assigned to a person.
+Use BPMN as the reference for process terminology and structure. A reusable Process defines a unit of work. A larger Process can invoke reusable processes through Call Activities. A User Task represents an operation or decision assigned to a person.
 
 Use `igapyon-miku-daybook` to locate and read miku-daybook activities and related tasks, and to record run outcomes in activities. This companion skill is a required premise because activities provide work history, related tasks provide job context, and activities record run outcomes.
 
@@ -25,12 +25,13 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 2. Give the parent Process a name that describes the current job. Create one Call Activity per invocation, referencing the selected Process definition. Connect the Call Activities with Sequence Flows in the user's order, from start to end. Identify each required input's source, such as a job input or an earlier Process output, and identify the outputs the parent Process returns.
 3. Present the parent Process before execution. Show its purpose, the ordered Call Activities and their referenced definitions, the input and output mappings, and any unresolved inputs. A readable Markdown outline is sufficient for the preview. A request to assemble or revise the parent Process ends with the preview.
 
-## Run the parent Process
+## Run a Process
 
-1. For a run request, use the presented parent Process if it matches the user's current selection and order. Otherwise, assemble and present it first. Check that the called definitions have task instructions and resolve missing inputs before the call that needs them. Follow the parent Process's Sequence Flows and pass results according to its input and output mappings.
-2. Carry out each task with the supplied instructions and available tools. Check its completion condition before advancing. Report the current task and the missing condition if it cannot be completed. If the model uses an element whose execution you cannot interpret, identify that element and ask how to proceed.
-3. At a User Task, follow the [execution guide](references/process-execution.md) to choose how to present the operations, handle completion reports, and resume from the first incomplete operation.
-4. Report the tasks actually completed, any remaining decision, and the resulting artifacts. Use the [checkpoint guidance](references/process-execution.md#record-checkpoints) when recording the run to an activity. Preserve the difference between what was intended and what actually happened.
+1. When the user identifies a saved Process to run, load that definition directly. Reuse a parent already presented for the same selection and order. For a new composition, assemble and present the parent as described above. Confirm the target, available inputs, and the user's requested scope. Resolve missing inputs before the task or call that needs them.
+2. Follow the definition's Sequence Flows. At an exclusive gateway, use the documented conditions and available evidence. If the route is unclear, follow any applicable hold path or report what is needed to resolve the decision. At a Call Activity, load the referenced Process and pass the mapped inputs. Check its completion conditions and pass its outputs as specified before advancing.
+3. Carry out each task within the requested scope using the written instructions and available tools. Check each task's completion condition before advancing. Follow the applicable workflow and approval requirements when a task invokes another Agent Skill. If a task cannot finish or an element cannot be interpreted, identify the affected task or element and what is needed to proceed.
+4. At a User Task, follow the [execution guide](references/process-execution.md) to present the operations, check completion reports, and resume from the first incomplete operation.
+5. Report the tasks actually completed, any remaining decision, and the resulting artifacts. Use the [checkpoint guidance](references/process-execution.md#record-checkpoints) to record the run in an activity. Preserve the difference between what was intended and what actually happened.
 
 ## Review a run and refine the definition
 
