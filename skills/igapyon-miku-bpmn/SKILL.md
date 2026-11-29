@@ -7,7 +7,7 @@ description: Discover reusable processes from miku-daybook activities and relate
 
 Use BPMN as the reference for process terminology and structure. A reusable Process defines a unit of work. A larger Process can invoke reusable processes through Call Activities. A User Task represents an operation or decision assigned to a person.
 
-Use `igapyon-miku-daybook` to locate and read miku-daybook activities and related tasks, and to record run outcomes in activities. This companion skill is a required premise because activities provide work history, related tasks provide job context, and activities record run outcomes.
+Use `igapyon-miku-daybook` for process discovery and for activity recording requested by the user. Activities provide work history, and related tasks provide job context. Saved Process runs can proceed without daybook.
 
 ## List bundled examples
 
@@ -35,8 +35,8 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 2. Follow the definition's Sequence Flows. At an exclusive gateway, use the documented conditions and available evidence. If the route is unclear, follow any applicable hold path or report what is needed to resolve the decision. At a Call Activity, load the referenced Process and pass the mapped inputs. Check its completion conditions and pass its outputs as specified before advancing.
 3. Carry out each task within the requested scope using the written instructions and available tools. Check each task's completion condition before advancing. Follow the applicable workflow and approval requirements when a task invokes another Agent Skill. If a task cannot finish or an element cannot be interpreted, identify the affected task or element and what is needed to proceed.
 4. At a User Task, follow the [execution guide](references/process-execution.md) to present the operations, check completion reports, and resume from the first incomplete operation.
-5. Report the tasks actually completed, any remaining decision, and the resulting artifacts. Use the [checkpoint guidance](references/process-execution.md#record-checkpoints) to record the run in an activity. Preserve the difference between what was intended and what actually happened.
+5. Report the tasks actually completed, any remaining decision, and the resulting artifacts. Preserve the difference between what was intended and what actually happened. Use the [checkpoint guidance](references/process-execution.md#record-checkpoints) to save an activity only when the user requests recording for the run.
 
 ## Review a run and refine the definition
 
-When the user asks to validate or improve a saved Process through use, follow [Validate and refine through use](references/process-mining.md#validate-and-refine-through-use). Use Detailed Activity Mode for the planned run. Compare the recorded outcome with the definition, and use the findings to decide whether to update the definition or record the validation result.
+When the user asks to validate or improve a saved Process through use, follow [Validate and refine through use](references/process-mining.md#validate-and-refine-through-use). Compare the observed outcome with the definition, and use the findings to decide whether to update the definition or report which path was verified.

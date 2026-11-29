@@ -2,6 +2,8 @@
 
 Use this guide when turning one or more daybook activities into reusable Process candidates. Activities are the primary evidence for work actually performed; related tasks add purpose, completion conditions, and reported progress. Do not treat a planned step as completed merely because it appears in an activity.
 
+When collecting evidence for future discovery, record the original work in Detailed Activity Mode as it happens. For example, when the work uses miku-scm, have miku-daybook capture the SCM operations and their results. Leave that evidence collection out of the reusable Process tasks unless recording is itself a required work outcome specified by the user.
+
 ## Set the scope
 
 - Identify the job by its input, requested outcome, and completion condition. A calendar date alone is not a process boundary.
@@ -49,7 +51,7 @@ Save definitions only when the user requests them or adopts the candidates. Keep
 
 ## Validate and refine through use
 
-1. For a planned validation run, identify the definition and the path or behavior to check. Run it with the user's agreed scope, record the run in Detailed Activity Mode, and follow the [execution guide](process-execution.md).
-2. Compare the activity with the definition. Trace the start conditions, task order, decisions, inputs and outputs at each handoff, and completion conditions. Identify where the definition worked as written, where the operator or agent had to adapt, and what remained unverified. Separate actual process differences from differences in how the same steps were presented.
+1. For a planned validation run, identify the definition and the path or behavior to check. Run it with the user's agreed scope and follow the [execution guide](process-execution.md). If the user requests activity recording for the validation, use Detailed Activity Mode.
+2. Compare the observed results with the definition. Trace the start conditions, task order, decisions, inputs and outputs at each handoff, and completion conditions. Identify where the definition worked as written, where the operator or agent had to adapt, and what remained unverified. Separate actual process differences from differences in how the same steps were presented.
 3. Record the result against the evidence. If the run supports the existing definition, record which path was verified. If it exposes a gap, propose a focused change linked to the task and its evidence. When applying an accepted change, retain existing task IDs where the tasks still represent the same work and keep the written instructions and BPMN XML in sync.
 4. When the Process is run again, check the changed behavior and append its evidence alongside the earlier runs. Mark paths and guidance modes that were not exercised so a successful run can be interpreted at the right scope.

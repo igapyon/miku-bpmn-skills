@@ -1,6 +1,6 @@
 # Process execution
 
-Use this guide to record checkpoints during a Process run and to guide and resume work assigned to a person. Read the task instructions and use the modeled order, handoffs, and completion conditions.
+Use this guide to run a Process and guide and resume work assigned to a person. Read the task instructions and use the modeled order, handoffs, and completion conditions.
 
 ## Apply the requested scope
 
@@ -17,9 +17,12 @@ Use this guide to record checkpoints during a Process run and to guide and resum
 ## Resume from the result
 
 - Pause work that depends on unfinished human operations. A person may complete several operations before replying, even when the guidance started one at a time. Identify which operations the report covers and check the completion conditions using the evidence available. Ask about an unresolved operation only if its outcome is needed to continue.
-- Record what the person reported and what the agent independently verified. Check the resulting state when a later task depends on it. A result check can establish that a handoff is ready while leaving the exact UI actions unknown.
+- Keep track of what the person reported and what the agent independently verified. When pausing, report the outputs needed to resume and the next incomplete operation. Check the resulting state when a later task depends on it. A result check can establish that a handoff is ready while leaving the exact UI actions unknown.
+- When the Process definition permits a report from the person responsible for an operation as evidence of completion, accept an explicit report that identifies the relevant operation and outcome. Carry forward the source of that confirmation and the results of any independent checks still required by the definition. Ask only for evidence that is still needed.
 - Continue from the first incomplete operation or task. If an operation ran separately, match its verified result to the current Process inputs before using it. Proceed with the next agent task in scope when its required conditions are met.
 
 ## Record checkpoints
 
-Use the miku-daybook activity workflow at Process handoffs and when waiting for a person. Record the Process and Task IDs, execution scope, completed operations and outputs, current guidance mode, and the next operation or decision needed. In Detailed Activity Mode, also record each meaningful group of actions. For Agent Skill calls, include the full skill name, workflow, inputs, outcome, and any run or operation ID returned. The saved record should allow another session to resume at the next incomplete operation.
+Daybook activity recording is optional for saved Process runs, including called Processes. Save an activity only when the user requests recording, and within the scope they requested. Use the conversation, verified results, and available runner receipts for ordinary handoffs and resumption.
+
+When recording is requested, use the miku-daybook activity workflow at relevant handoffs, pauses, and completion within that scope. Include the Process and Task IDs, execution scope, completed operations and outputs, current guidance mode, and the next operation or decision needed. In Detailed Activity Mode, also record each meaningful group of actions. For Agent Skill calls, include the full skill name, workflow, inputs, outcome, and any run or operation ID returned.
