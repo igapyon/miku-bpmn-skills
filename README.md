@@ -4,7 +4,7 @@
 
 ## 導入
 
-`igapyon-miku-daybook` は必須です。[miku-daybook の導入手順](https://github.com/igapyon/miku-daybook-skills/blob/devel/README.md#導入)に沿って、先に Codex に配置します。
+作業記録から手順を見つける場合や、実行結果を activity に残す場合は、先に `igapyon-miku-daybook` を Codex に配置します。[miku-daybook の導入手順](https://github.com/igapyon/miku-daybook-skills/blob/devel/README.md#導入)
 
 [GitHub Releases](https://github.com/igapyon/miku-bpmn-skills/releases) から配布 ZIP をダウンロードして展開します。
 
@@ -56,11 +56,13 @@ P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の
 
 用語とモデルは [BPMN](https://www.omg.org/spec/BPMN/2.0.2/About-BPMN/) を基準にします。同梱例では、1つのプロセスを1つの Markdown にまとめます。BPMN XML に順序と分岐を書き、各工程の操作と完了条件を文章で記述し、Task ID で対応づけます。日常の作業は Codex と Markdown で進められます。
 
-複数のプロセスを組み合わせる場合は、親プロセスの Call Activity から指定順に呼び出します。人の操作や判断は User Task として扱い、一つずつ、または続けて実施できる操作をまとめて案内します。待機時は次の操作を activity に残し、再開時は報告された結果を確認します。実行記録は手順を見直すときにも使えます。[第0版の振り返り（Issue #10）](https://github.com/igapyon/miku-bpmn-skills/issues/10)
+複数のプロセスを組み合わせる場合は、親プロセスの Call Activity から指定順に呼び出します。人の操作や判断は User Task として扱い、一つずつ、または続けて実施できる操作をまとめて案内します。待機時は次の操作を会話で伝え、再開時は報告された結果を確認します。保存済みプロセスの実行結果を activity に残したい場合は、実行の依頼に「activity に記録して」と添えます。[第0版の振り返り（Issue #10）](https://github.com/igapyon/miku-bpmn-skills/issues/10)
 
 ### 後からプロセス発見に使う作業の記録
 
 後から miku-bpmn でプロセス発見の対象にする予定の作業は、開始時から miku-daybook の **Detailed Activity Mode** で記録します。作業の順序や工程間のつながりを後からたどれるよう、意味のある作業のまとまりごとに、使用した入力、実施した操作、判断とその理由、得られた結果、次の工程に渡した成果物を activity に残します。
+
+たとえば miku-scm で行う作業を題材にするなら、開始前に「miku-scm で作業を進めて。後でプロセスを発見できるよう、miku-daybook で activity 記録して」と指定します。
 
 ## 今後の検討
 
@@ -69,7 +71,7 @@ Markdown の定義から外部ビューアで表示できる `.bpmn` を書き�
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.4`（タグ `v0.5.4`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.5`（タグ `v0.5.5`）です。
 - `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。
