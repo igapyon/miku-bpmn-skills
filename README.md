@@ -74,14 +74,14 @@ rsync -a skills/igapyon-miku-bpmn/ "${CODEX_HOME:-$HOME/.codex}/skills/igapyon-m
 Codex で `$igapyon-miku-bpmn` を呼び出し、目的と対象を伝えます。
 
 - 発見する場合は「この activity から再利用できる Process を見つけて」のように、対象の記録を指定します。
-- 保存済みの定義を使う場合は「P00002 をこのリポジトリで実行して」のように、定義と対象を指定します。P00002 では今回の版数更新と、commit、push、公開後の sync pull のうち依頼する範囲も伝えます。GitHub 上で行う操作は、一つずつでもまとめてでも案内を受けられます。
+- 保存済みの定義を使う場合は「P00002 をこのリポジトリで実行して」のように、定義と対象を指定します。P00002 は、指定または合意済みの版数更新方法で配布 ZIP の確認・commit・Draft PR 作成まで進めます。人が GitHub でマージと Release 公開を行った後は、結果を照合して次の作業ブランチを作ります。「配布 ZIP の確認まで」のように実行範囲を絞れます。GitHub の操作は、一つずつでもまとめてでも案内を受けられます。
 
 GitHub を扱う同梱例では、手順に沿って `igapyon-miku-scm` も使用します。
 
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.2`（タグ `v0.5.2`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.3`（タグ `v0.5.3`）です。
 - `npm run build:bundle:zip` で `README.md`、`LICENSE`、`skills/igapyon-miku-bpmn/` を含む `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。
