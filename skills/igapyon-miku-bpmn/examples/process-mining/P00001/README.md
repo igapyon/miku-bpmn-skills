@@ -1,3 +1,8 @@
+---
+topic: "miku-bpmn の Agent Skill の立ち上げ"
+summary: "構想、命名、初稿作成、レビューと修正の活動記録から、再利用できる手順を見つけた。"
+---
+
 # P00001 — Activity から再利用できる Process を見つける
 
 miku-daybook の activity から実際の作業の流れを読み、別の仕事で使える Process を見つけるためのプロンプト例です。題材は Agent Skill の新規作成です。読み取った事実を利用者が確認できる状態にしてから、採用された候補を定義にします。

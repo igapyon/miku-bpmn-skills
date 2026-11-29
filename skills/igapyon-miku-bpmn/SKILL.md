@@ -9,6 +9,10 @@ Use BPMN as the reference for process terminology and structure. A reusable Proc
 
 Use `igapyon-miku-daybook` to locate and read miku-daybook activities and related tasks, and to record run outcomes in activities. This companion skill is a required premise because activities provide work history, related tasks provide job context, and activities record run outcomes.
 
+## List bundled examples
+
+Run `node scripts/list-examples.mjs` from this skill directory to read the example catalog. Each result includes the Process name, summary, and scope, plus the source case's topic and summary in `process_mining_metadata`. Use `process_mining_path` to link to the source case and read the selected material when explaining how the Process was discovered or defined.
+
 ## Record work for later process discovery
 
 When the user plans to use upcoming work for process discovery, enable Detailed Activity Mode through `igapyon-miku-daybook` before the work begins. For each meaningful group of actions, record the inputs used, actions taken, decisions and their reasons, results, and artifacts passed to the next step in an activity.
