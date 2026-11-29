@@ -1,3 +1,8 @@
+---
+topic: "miku-bpmn の表示用 BPMN 書き出しの Issue 化"
+summary: "Issue #14 の新規作成をもとに、既存 Issue の検索、作成と更新の分岐、人の承認、結果確認を整理した。"
+---
+
 # P00101 — 同じ目的の GitHub Issue を探して作成または更新する
 
 miku-bpmn の表示用 `.bpmn` 書き出しを GitHub Issue にした事例から、重複確認、文案の作成、人の承認、登録結果の確認をひとつの Process にまとめた例です。元の依頼には作成と更新の両方があり、実際に通ったのは [Issue #14 の新規作成](https://github.com/igapyon/miku-bpmn-skills/issues/14) です。
