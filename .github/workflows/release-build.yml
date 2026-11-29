@@ -60,8 +60,9 @@ jobs:
           trap 'rm -rf "$extracted"' EXIT
           unzip -q "$ZIP_PATH" -d "$extracted"
           diff -qr skills/igapyon-miku-bpmn "$extracted/skills/igapyon-miku-bpmn"
-          cmp README.md "$extracted/README.md"
-          cmp LICENSE "$extracted/LICENSE"
+          for file in README.md LICENSE TODO.md package.json docs/miku-soft-reference.md; do
+            cmp "$file" "$extracted/$file"
+          done
 
       - name: Attach the checked ZIP to the existing Release
         env:

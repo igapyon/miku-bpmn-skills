@@ -14,10 +14,11 @@ const skill = "skills/igapyon-miku-bpmn";
 const skillRoot = path.join(root, skill);
 const output = path.join(root, "bundle");
 const zipName = `igapyon-miku-bpmn-skills-${version}.zip`;
+const bundleFiles = ["README.md", "LICENSE", "TODO.md", "package.json", "docs/miku-soft-reference.md"];
 const excluded = new Set([".DS_Store", ".git", "node_modules"]);
 const skillScratch = new Set([".codex", "tmp", "output", "state"]);
 
-for (const required of ["README.md", "LICENSE", `${skill}/SKILL.md`]) {
+for (const required of [...bundleFiles, `${skill}/SKILL.md`]) {
   const fullPath = path.join(root, required);
   if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
     throw new Error(`Required bundle input is missing: ${required}`);
@@ -29,8 +30,10 @@ const temporary = fs.mkdtempSync(path.join(output, ".build-"));
 try {
   const contents = path.join(temporary, "contents");
   fs.mkdirSync(path.join(contents, "skills"), { recursive: true });
-  for (const file of ["README.md", "LICENSE"]) {
-    fs.copyFileSync(path.join(root, file), path.join(contents, file));
+  for (const file of bundleFiles) {
+    const destination = path.join(contents, file);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(root, file), destination);
   }
 
   fs.cpSync(skillRoot, path.join(contents, skill), {
@@ -44,7 +47,7 @@ try {
   });
 
   const zipPath = path.join(temporary, zipName);
-  execFileSync("zip", ["-X", "-qr", zipPath, "README.md", "LICENSE", "skills"], {
+  execFileSync("zip", ["-X", "-qr", zipPath, ...bundleFiles, "skills"], {
     cwd: contents,
     stdio: "inherit",
   });
