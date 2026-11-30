@@ -44,7 +44,7 @@ Codex は activity から実際の順序と判断を読み、関連する task �
 | 例 | Process 名 | 概要 | 適用範囲 | Process Mining の題材 |
 | --- | --- | --- | --- | --- |
 | P00001 | [Agent Skill の新規作成](skills/igapyon-miku-bpmn/examples/bpmn/P00001/P00001-00000.md) | 構想と名前を決め、初稿を作成してレビューと修正を行う。 | 新規 Agent Skill の初稿作成 | [miku-bpmn の Agent Skill の立ち上げ](skills/igapyon-miku-bpmn/examples/process-mining/P00001/README.md) |
-| P00002 | [miku-soft の GitHub Release](skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md) | 版数を更新して commit し、Draft PR の公開、レビューとマージ、Release 公開、次の作業ブランチ作成へ進む。 | miku-scm の手順を使う miku-soft リポジトリ | [miku-bpmn の GitHub Release](skills/igapyon-miku-bpmn/examples/process-mining/P00002/README.md) |
+| P00002 | [miku-soft の GitHub Release](skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md) | 版数を更新し、リリース対象の変更とあわせてコミットする。そのコミットを push して Draft PR を作成し、レビュー・マージ、Release 公開、次の作業ブランチ作成まで進める。 | miku-scm の手順を使う miku-soft リポジトリ | [miku-bpmn の GitHub Release](skills/igapyon-miku-bpmn/examples/process-mining/P00002/README.md) |
 | P00101 | [同じ目的の GitHub Issue を探して作成または更新する](skills/igapyon-miku-bpmn/examples/bpmn/P00101/P00101-00000.md) | 目的が一致する Issue を探し、承認を受けて既存 Issue を更新するか、新しい Issue を作成する。 | GitHub Issue で追跡する作業 | [miku-bpmn の表示用 BPMN 書き出しの Issue 化](skills/igapyon-miku-bpmn/examples/process-mining/P00101/README.md) |
 | P00201 | [同梱外部 Agent Skills を確認し、更新があれば取り込んでリリースする](skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.md) | 同梱元を確認し、更新があれば取り込んで配布物を検査し、P00002 でリリースする。 | 外部 Agent Skills を固定コミットで同梱するリポジトリ | [igapyon-agent-skills の同梱外部 Skill の更新](skills/igapyon-miku-bpmn/examples/process-mining/P00201/README.md) |
 
@@ -71,7 +71,7 @@ Markdown の定義から外部ビューアで表示できる `.bpmn` を書き�
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.6`（タグ `v0.5.6`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.7`（タグ `v0.5.7`）です。
 - `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。
