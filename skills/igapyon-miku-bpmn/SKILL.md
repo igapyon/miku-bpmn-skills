@@ -1,6 +1,6 @@
 ---
 name: igapyon-miku-bpmn
-description: Discover reusable processes from miku-daybook activities and related tasks, define them with BPMN, run saved processes, and assemble parent processes. Use when the user asks to discover, define, assemble, run, or refine a miku-bpmn process, or explicitly invokes this skill.
+description: Discover reusable processes from miku-daybook activities and related tasks, define them with BPMN, run saved processes, and assemble parent processes. Use when the user asks to discover, define, assemble, run, or refine a miku-bpmn process, or explicitly invokes this skill, including 「miku-bpmn コミットして push して」 to run P00002.
 ---
 
 # miku-bpmn
@@ -30,6 +30,10 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 3. Present the parent Process before execution. Show its purpose, the ordered Call Activities and their referenced definitions, the input and output mappings, and any unresolved inputs. A readable Markdown outline is sufficient for the preview. A request to assemble or revise the parent Process ends with the preview.
 
 ## Run a Process
+
+When the user invokes `miku-bpmn` or `igapyon-miku-bpmn` and uses the documented shortcut `コミットして push して`, load [P00002 — miku-soft の GitHub Release](examples/bpmn/P00002/P00002-00000.md) and run it as if the user requested it by ID. Use any target, version inputs, and scope limits supplied with the shortcut.
+
+When the user invokes miku-bpmn to perform a job and the requested Process is unclear, use the [candidate selection guide](references/process-execution.md#select-a-matching-process) and wait for the user to confirm or choose a Process before running it.
 
 1. When the user identifies a saved Process to run, load that definition directly. Reuse a parent already presented for the same selection and order. For a new composition, assemble and present the parent as described above. Identify the target, available inputs, and [execution scope](references/process-execution.md#apply-the-requested-scope) from the request and the definition. Resolve missing inputs before the task or call that needs them.
 2. Follow the definition's Sequence Flows. At an exclusive gateway, use the documented conditions and available evidence. If the route is unclear, follow any applicable hold path or report what is needed to resolve the decision. At a Call Activity, load the referenced Process and pass the mapped inputs. Check its completion conditions and pass its outputs as specified before advancing.

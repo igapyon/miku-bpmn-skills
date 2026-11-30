@@ -2,6 +2,16 @@
 
 Use this guide to run a Process and guide and resume work assigned to a person. Read the task instructions and use the modeled order, handoffs, and completion conditions.
 
+## Select a matching Process
+
+When an execution request leaves the Process unclear, use `node scripts/list-examples.mjs` from the skill directory. Compare the requested outcome, target, and limits with each Process's name, summary, and scope. Read the relevant definitions to check the fit before presenting candidates.
+
+- If one Process is clearly the closest fit, present it and ask whether to run it. Show its ID and name, why it fits, the target and proposed execution scope, and any consequential steps beyond what the user mentioned, such as a version bump or Draft PR creation.
+- If more than one Process is a plausible fit and the request does not distinguish them, present the viable candidates with the same details. Explain the difference that matters for this job and ask which one to run.
+- If no Process fits, ask for the missing outcome or target that would help identify a match. If the request is clear and the catalog has no match, say so.
+
+Wait for the user's confirmation or choice before running a proposed Process. Use the scope they agreed to and follow any separate approval or User Task in that Process.
+
 ## Apply the requested scope
 
 - Use the Process definition's default execution scope when the user asks to run it. Apply any limits the user gives, and pass that scope to called Processes.
