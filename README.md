@@ -29,7 +29,7 @@ rsync -a skills/igapyon-miku-bpmn/ "${CODEX_HOME:-$HOME/.codex}/skills/igapyon-m
 
 > $igapyon-miku-bpmn このリポジトリで P00002 を実行して。今回は配布 ZIP の確認まで。
 
-P00002 は miku-soft の Release 手順です。最後まで実行する場合、Codex が版数更新から Draft PR の作成まで進めます。利用者が GitHub でマージと Release 公開を行い、Codex が結果を照合して次の作業ブランチを作ります。
+P00002 は miku-soft の Release 手順です。Codex が版数更新から Draft PR の作成まで進め、利用者が GitHub でマージします。Codex は PR とタグを照合して次の作業ブランチを作り、Release の確認結果を報告します。手動公開の操作は明示的に依頼された場合に案内します。
 
 自分の作業から手順を見つけるには、対象の activity を指定します。
 
@@ -44,13 +44,14 @@ Codex は activity から実際の順序と判断を読み、関連する task �
 | 例 | Process 名 | 概要 | 適用範囲 | Process Mining の題材 |
 | --- | --- | --- | --- | --- |
 | P00001 | [Agent Skill の新規作成](skills/igapyon-miku-bpmn/examples/bpmn/P00001/P00001-00000.md) | 構想と名前を決め、初稿を作成してレビューと修正を行う。 | 新規 Agent Skill の初稿作成 | [miku-bpmn の Agent Skill の立ち上げ](skills/igapyon-miku-bpmn/examples/process-mining/P00001/README.md) |
-| P00002 | [miku-soft の GitHub Release](skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md) | 版数を更新し、リリース対象の変更とあわせてコミットする。そのコミットを push して Draft PR を作成し、レビュー・マージ、Release 公開、次の作業ブランチ作成まで進める。 | miku-scm の手順を使う miku-soft リポジトリ | [miku-bpmn の GitHub Release](skills/igapyon-miku-bpmn/examples/process-mining/P00002/README.md) |
+| P00002 | [miku-soft の GitHub Release](skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md) | 版数を更新してコミットし、push して Draft PR を作成する。PR のマージとタグの参照先を照合し、Release の確認結果を記録して次の作業ブランチを作成する。 | miku-scm の手順を使う miku-soft リポジトリ | [miku-bpmn の GitHub Release](skills/igapyon-miku-bpmn/examples/process-mining/P00002/README.md) |
+| P00003 | [Agent Skill やアプリの改善要望を開発チームに伝える](skills/igapyon-miku-bpmn/examples/bpmn/P00003/P00003-00000.md) | 利用時に気づいた改善点を題名と本文にまとめ、送付までの依頼では開発チームへの送付結果を確認する。 | Agent Skill やアプリの利用体験に基づく改善要望。文案の作成まで、または開発チームへの送付確認まで。 | [P00002 の実行報告に関する改善要望](skills/igapyon-miku-bpmn/examples/process-mining/P00003/README.md) |
 | P00101 | [同じ目的の GitHub Issue を探して作成または更新する](skills/igapyon-miku-bpmn/examples/bpmn/P00101/P00101-00000.md) | 目的が一致する Issue を探し、承認を受けて既存 Issue を更新するか、新しい Issue を作成する。 | GitHub Issue で追跡する作業 | [miku-bpmn の表示用 BPMN 書き出しの Issue 化](skills/igapyon-miku-bpmn/examples/process-mining/P00101/README.md) |
 | P00201 | [同梱外部 Agent Skills を確認し、更新があれば取り込んでリリースする](skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.md) | 同梱元を確認し、更新があれば取り込んで配布物を検査し、P00002 でリリースする。 | 外部 Agent Skills を固定コミットで同梱するリポジトリ | [igapyon-agent-skills の同梱外部 Skill の更新](skills/igapyon-miku-bpmn/examples/process-mining/P00201/README.md) |
 
 <!-- END GENERATED EXAMPLE LIST -->
 
-P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の確認、sync pull までの作業があります。P00001 はシミュレーション後に手順を追記しており、その後の再実行は今後の確認事項です。P00101 は Issue の新規作成を根拠とし、更新経路は今後確認します。P00201 は同梱更新の実例から定義を起こした段階です。
+P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の確認、sync pull までの作業があります。P00001 はシミュレーション後に手順を追記しており、その後の再実行は今後の確認事項です。P00003 は改善要望の文案が示された事例をもとに定義し、送付経路は今後確認します。P00101 は Issue の新規作成を根拠とし、更新経路は今後確認します。P00201 は同梱更新の実例から定義を起こした段階です。
 
 ## 合意した出発点
 
@@ -71,7 +72,7 @@ Markdown の定義から外部ビューアで表示できる `.bpmn` を書き�
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.7`（タグ `v0.5.7`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.5.8`（タグ `v0.5.8`）です。
 - `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。

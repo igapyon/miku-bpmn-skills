@@ -39,7 +39,8 @@ Open with miku-bpmn, the execution status, and the requested Process ID and name
 >
 > `miku-bpmn-skills` の Release v0.5.5 の公開と配布 ZIP の添付を確認し、次の作業ブランチを作成しました。
 
-- Use process completion wording when the requested Process meets the completion conditions for the route it took. If a completed check found no updates, state that outcome.
+- Use process completion wording when the requested Process meets the completion conditions for the route it took. If the run only verified already-completed work, use wording such as 「状態確認完了」 and state in the opening what was complete before this run and what the run verified. If the run also performed operations, state which outcomes already existed and which operations were performed during the run. Attribute timing only where the evidence establishes it.
+- If a completed check found no updates, state that outcome.
 - For a limited scope, say which part is complete and name the next step outside the requested scope if relevant.
 - For waiting, a blocked task, or an inconclusive result, state the reason and what is needed to continue, if known. When a called Process finishes, report the status of the requested parent Process separately.
 - Preserve the distinction between a person's report and an independently verified result.
