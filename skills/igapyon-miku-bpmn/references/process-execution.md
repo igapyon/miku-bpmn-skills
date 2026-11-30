@@ -21,6 +21,19 @@ Use this guide to run a Process and guide and resume work assigned to a person. 
 - When the Process definition permits a report from the person responsible for an operation as evidence of completion, accept an explicit report that identifies the relevant operation and outcome. Carry forward the source of that confirmation and the results of any independent checks still required by the definition. Ask only for evidence that is still needed.
 - Continue from the first incomplete operation or task. If an operation ran separately, match its verified result to the current Process inputs before using it. Proceed with the next agent task in scope when its required conditions are met.
 
+## Report the result
+
+Open with miku-bpmn, the execution status, and the requested Process ID and name. State the target and the main outcome immediately after that line. Put supporting details such as links, commit SHAs, and artifacts after the outcome.
+
+> **miku-bpmn プロセス実行完了 — P00002（miku-soft の GitHub Release）**
+>
+> `miku-bpmn-skills` の Release v0.5.5 の公開と配布 ZIP の添付を確認し、次の作業ブランチを作成しました。
+
+- Use process completion wording when the requested Process meets the completion conditions for the route it took. If a completed check found no updates, state that outcome.
+- For a limited scope, say which part is complete and name the next step outside the requested scope if relevant.
+- For waiting, a blocked task, or an inconclusive result, state the reason and what is needed to continue, if known. When a called Process finishes, report the status of the requested parent Process separately.
+- Preserve the distinction between a person's report and an independently verified result.
+
 ## Record checkpoints
 
 Daybook activity recording is optional for saved Process runs, including called Processes. Save an activity only when the user requests recording, and within the scope they requested. Use the conversation, verified results, and available runner receipts for ordinary handoffs and resumption.
