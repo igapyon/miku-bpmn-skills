@@ -5,6 +5,14 @@ description: Discover reusable processes from miku-daybook activities and relate
 
 # miku-bpmn
 
+## Startup
+
+On a standalone invocation (the skill name alone, with or without `$`), reply immediately in the user's language. In one or two sentences, acknowledge activation and say that the skill can discover reusable processes from work records, define them with BPMN, assemble parent processes, and run saved processes. Then wait for a concrete request. Use only this summary for the reply, without calling tools, reading references or examples, loading daybook context, or inferring a Process from earlier conversation.
+
+When the user requests an operation, follow the relevant section below and read only the material it needs.
+
+## BPMN and daybook
+
 Use BPMN as the reference for process terminology and structure. A reusable Process defines a unit of work. A larger Process can invoke reusable processes through Call Activities. A User Task represents an operation or decision assigned to a person.
 
 Use `igapyon-miku-daybook` for process discovery and for activity recording requested by the user. Activities provide work history, and related tasks provide job context. Saved Process runs can proceed without daybook.
