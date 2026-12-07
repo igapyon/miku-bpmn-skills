@@ -17,6 +17,14 @@ Wait for the user's confirmation or choice before running a proposed Process. Us
 - Use the Process definition's default execution scope when the user asks to run it. Apply any limits the user gives, and pass that scope to called Processes.
 - Continue through tasks assigned to the agent as their inputs and completion conditions are met. Pause at a User Task or when an invoked workflow requires specific approval. When an input or a result needed to continue is missing, identify the affected task and what it needs.
 
+## Temporary work files
+
+Store temporary files such as verification downloads, previews, and working copies under `workplace/YYYYMMDD/miku-bpmn/` in the target project root. Use the Process start date in Asia/Tokyo. Put temporary scripts in `workplace/YYYYMMDD/miku-bpmn/scripts/`. Use a unique filename or a run directory such as `workplace/YYYYMMDD/miku-bpmn/<process-id>/<run-id>/` when runs may overlap. Reuse the original run directory for retries and recovery, even on a later date.
+
+In a Git repository, confirm that the intended path is ignored before writing, for example with `git check-ignore -v -- <path>` from the project root. If you cannot confirm that Git ignores it, use a temporary directory outside the repository. Follow any destination specified by the user or required by the called workflow or CLI.
+
+Keep files needed for resumption or recovery until the work is complete. Save deliverables at their designated destinations.
+
 ## Guide human operations
 
 - For a User Task, tell the person what to do or decide, give the relevant context or evidence, and say what result to report. Use their requested level of detail. When their preference is unknown, start with the next operation and mention that the remaining operations can be shown together.
