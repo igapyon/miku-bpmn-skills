@@ -43,6 +43,8 @@ When the user invokes `miku-bpmn` or `igapyon-miku-bpmn` and uses the documented
 
 When the user invokes miku-bpmn to perform a job and the requested Process is unclear, use the [candidate selection guide](references/process-execution.md#select-a-matching-process) and wait for the user to confirm or choose a Process before running it.
 
+When a Process needs temporary files, use the target project root and follow [Temporary work files](references/process-execution.md#temporary-work-files) before writing.
+
 1. When the user identifies a saved Process to run, load that definition directly. Reuse a parent already presented for the same selection and order. For a new composition, assemble and present the parent as described above. Identify the target, available inputs, and [execution scope](references/process-execution.md#apply-the-requested-scope) from the request and the definition. Resolve missing inputs before the task or call that needs them.
 2. Follow the definition's Sequence Flows. At an exclusive gateway, use the documented conditions and available evidence. If the route is unclear, follow any applicable hold path or report what is needed to resolve the decision. At a Call Activity, load the referenced Process and pass the mapped inputs. Check its completion conditions and pass its outputs as specified before advancing.
 3. Carry out each task within the requested scope using the written instructions and available tools. Check each task's completion condition before advancing. Follow the applicable workflow and approval requirements when a task invokes another Agent Skill. If a task cannot finish or an element cannot be interpreted, identify the affected task or element and what is needed to proceed.

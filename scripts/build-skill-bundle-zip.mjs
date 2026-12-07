@@ -26,7 +26,16 @@ for (const required of [...bundleFiles, `${skill}/SKILL.md`]) {
 }
 
 fs.mkdirSync(output, { recursive: true });
-const temporary = fs.mkdtempSync(path.join(output, ".build-"));
+const dateParts = new Intl.DateTimeFormat("en", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).formatToParts(new Date());
+const workDate = `${dateParts.find(({ type }) => type === "year").value}${dateParts.find(({ type }) => type === "month").value}${dateParts.find(({ type }) => type === "day").value}`;
+const temporaryRoot = path.join(root, "workplace", workDate, "miku-bpmn", "bundle-build");
+fs.mkdirSync(temporaryRoot, { recursive: true });
+const temporary = fs.mkdtempSync(path.join(temporaryRoot, ".build-"));
 try {
   const contents = path.join(temporary, "contents");
   fs.mkdirSync(path.join(contents, "skills"), { recursive: true });
