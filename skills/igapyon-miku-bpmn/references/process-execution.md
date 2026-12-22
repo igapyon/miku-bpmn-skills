@@ -6,16 +6,16 @@ Use this guide to run a Process and guide and resume work assigned to a person. 
 
 When an execution request leaves the Process unclear, use `node scripts/list-examples.mjs` from the skill directory. Compare the requested outcome, target, and limits with each Process's name, summary, and scope. Read the relevant definitions to check the fit before presenting candidates.
 
-- If one Process is clearly the closest fit, present it and ask whether to run it. Show its ID and name, why it fits, the target and proposed execution scope, and any consequential steps beyond what the user mentioned, such as a version bump or Draft PR creation.
+- If one Process clearly matches the requested outcome, target and scope, run it within that scope. Ask about consequential additional steps that are not authorized, such as a version bump or Draft PR creation.
 - If more than one Process is a plausible fit and the request does not distinguish them, present the viable candidates with the same details. Explain the difference that matters for this job and ask which one to run.
 - If no Process fits, ask for the missing outcome or target that would help identify a match. If the request is clear and the catalog has no match, say so.
 
-Wait for the user's confirmation or choice before running a proposed Process. Use the scope they agreed to and follow any separate approval or User Task in that Process.
+When a choice or additional authorization is needed, wait for the decision before the dependent operation. Follow separate approvals and User Tasks in the Process.
 
 ## Apply the requested scope
 
 - Use the Process definition's default execution scope when the user asks to run it. Apply any limits the user gives, and pass that scope to called Processes.
-- Continue through tasks assigned to the agent as their inputs and completion conditions are met. Pause at a User Task or when an invoked workflow requires specific approval. When an input or a result needed to continue is missing, identify the affected task and what it needs.
+- Continue through tasks assigned to the agent as their inputs and completion conditions are met. Pause when a User Task requires human input or an invoked workflow requires specific approval. Consecutive human operations may be guided together under the rules below. When an input or a result needed to continue is missing, identify the affected task and what it needs.
 
 ## Temporary work files
 
@@ -35,22 +35,25 @@ Keep files needed for resumption or recovery until the work is complete. Save de
 ## Resume from the result
 
 - Pause work that depends on unfinished human operations. A person may complete several operations before replying, even when the guidance started one at a time. Identify which operations the report covers and check the completion conditions using the evidence available. Ask about an unresolved operation only if its outcome is needed to continue.
-- Keep track of what the person reported and what the agent independently verified. When pausing, report the outputs needed to resume and the next incomplete operation. Check the resulting state when a later task depends on it. A result check can establish that a handoff is ready while leaving the exact UI actions unknown.
+- Keep the active caller chain, completed task outputs, current execution scope and guidance preference available across pauses. Keep track of what the person reported and what the agent independently verified. When pausing, report the outputs needed to resume and the next incomplete operation. Check the resulting state when a later task depends on it. A result check can establish that a handoff is ready while leaving the exact UI actions unknown.
 - When the Process definition permits a report from the person responsible for an operation as evidence of completion, accept an explicit report that identifies the relevant operation and outcome. Carry forward the source of that confirmation and the results of any independent checks still required by the definition. Ask only for evidence that is still needed.
 - Continue from the first incomplete operation or task. If an operation ran separately, match its verified result to the current Process inputs before using it. Proceed with the next agent task in scope when its required conditions are met.
 
 ## Report the result
 
-Open with miku-bpmn, the execution status, and the requested Process ID and name. State the target and the main outcome immediately after that line. Put supporting details such as links, commit SHAs, and artifacts after the outcome.
+Start every miku-bpmn user-facing message, including errors, questions, waiting and completion, with `[miku-bpmn]` once. Keep the target and main outcome immediately visible. For a human operation, state the relevant result followed by the next operation. Use an ordered list when guiding several operations together. At completion, state the actual outcome. At a pause, state the reason and the information or action needed to continue. Use concise plain text; omit routine headings, bold, emoji, Process IDs and internal call/return narration. Provide identifiers and details when requested or needed to resolve a problem.
 
-> **miku-bpmn プロセス実行完了 — P00002（miku-soft の GitHub Release）**
->
-> `miku-bpmn-skills` の Release v0.5.5 の公開と配布 ZIP の添付を確認し、次の作業ブランチを作成しました。
+Use any task-specific display template with actual values, preserving required information and order. Small wording variations are acceptable. Preserve the distinction between new work and reuse of an existing result.
+
+```text
+[miku-bpmn] 荷札番号 K7-7 を作成しました。
+荷札の色を選んでください。
+```
 
 - Use process completion wording when the requested Process meets the completion conditions for the route it took. If the run only verified already-completed work, use wording such as 「状態確認完了」 and state in the opening what was complete before this run and what the run verified. If the run also performed operations, state which outcomes already existed and which operations were performed during the run. Attribute timing only where the evidence establishes it.
 - If a completed check found no updates, state that outcome.
 - For a limited scope, say which part is complete and name the next step outside the requested scope if relevant.
-- For waiting, a blocked task, or an inconclusive result, state the reason and what is needed to continue, if known. When a called Process finishes, report the status of the requested parent Process separately.
+- For waiting, a blocked task, or an inconclusive result, state the reason and what is needed to continue, if known. When a called Process finishes, update the caller with its outputs and continue within the requested scope. Report to the person at the next human operation, genuine blocker, or requested completion boundary.
 - Preserve the distinction between a person's report and an independently verified result.
 
 ## Record checkpoints
