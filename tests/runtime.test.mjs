@@ -1,0 +1,279 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("P90011 separate CLI calls preserve approvals, revisions and both results", t => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  let state;
+  function run(command, ...args) {
+    const options = state?.next ? ["--step", state.next.key, "--revision", state.revision] : [];
+    state = JSON.parse(execFileSync(process.execPath, [process.env.MIKU_CLI ?? "src/cli.mjs", command,
+      "tests/markdown/caller.md", "--definition", "tests/markdown/label-contract.md",
+      "--steps", "--state", join(dir,"run.json"), ...options, ...args], {stdio:"pipe"}));
+    return state;
+  }
+  const complete = outputs => run("complete", "--outputs", JSON.stringify(outputs));
+  const report = reports => run("report", "--reports", JSON.stringify(reports));
+  run("start");
+  for (const [id, number, color] of [["first","K7-7","青"], ["second","M2-5","緑"]]) {
+    assert.ok(state.next.key.startsWith(id + "/"));
+    complete({number});
+    report([{key:state.next.key, outputs:{color}}]);
+    let draft = number + "/" + (id === "second" ? "赤" : color);
+    complete({draft});
+    assert.throws(() => complete({}), /human input required/);
+    assert.throws(() => run("wait","--question","違う案"), /current approval subject/);
+    let question = run("wait","--question",draft).question;
+    assert.equal(run("resume").question.id, question.id);
+    assert.throws(() => run("answer","--question","old","--answer","approve"), /unexpected decision/);
+    if (id === "second") {
+      run("answer","--question",question.id,"--answer","revise");
+      assert.equal(state.results[state.next.key], undefined);
+      draft = number + "/" + color;
+      complete({draft});
+      const old = question.id;
+      question = run("wait","--question",draft).question;
+      assert.throws(() => run("answer","--question",old,"--answer","approve"), /unexpected decision/);
+    }
+    run("answer","--question",question.id,"--answer","approve");
+    complete({});
+    report(["02","03","04"].map(n => ({key:id+"/P90009-00000-task-"+n,outputs:{}})));
+    complete({});
+    complete({label:draft+"/封/受取箱"});
+  }
+  assert.equal(run("resume").status,"complete");
+  assert.equal(state.results.first.label,"K7-7/青/封/受取箱");
+  assert.equal(state.results.second.label,"M2-5/緑/封/受取箱");
+});
+
+test("ZIP stops at the default endpoint and respects the decision on explicit attachment", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const { default: AdmZip } = await import("adm-zip");
+  const { createHash } = await import("node:crypto");
+  const model = parseMarkdown(await readFile("tests/markdown/zip-contract.md","utf8"));
+  const dir = mkdtempSync(join(tmpdir(), "zip-run-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  for (const [endpoint,decision,next] of [[undefined,"allow",null],["attach","deny",null],["attach","hold",null],["attach","allow","attach"]]) {
+    const archive = join(dir, String(endpoint)+decision+".zip");
+    const zip = new AdmZip();
+    zip.addFile("folder/",Buffer.alloc(0));
+    if (decision === "allow") zip.addFile("file.txt",Buffer.from("x"));
+    const bytes = decision === "hold" ? Buffer.from("broken") : zip.toBuffer();
+    await writeFile(archive, bytes);
+    const id = createHash("sha256").update(bytes).digest("hex");
+    const options = { state: join(dir, String(endpoint)+decision), endpoint };
+    const run = command => runSteps(command,model,new Map(),options);
+    const start = await run("start");
+    Object.assign(options,{step:"build",revision:start.revision,outputs:JSON.stringify({archive_id:id,archive_path:archive})});
+    const built = await run("complete");
+    await assert.rejects(run("complete"), /stale revision/);
+    Object.assign(options,{step:"inspect/count",revision:built.revision,outputs:JSON.stringify({decision,reason:"test"})});
+    const checked = await run("complete");
+    assert.equal(checked.next?.key ?? null,next);
+    if (next) {
+      await writeFile(archive, "changed");
+      Object.assign(options,{step:"attach",revision:checked.revision,outputs:"{}"});
+      await assert.rejects(run("complete"), /archive recheck failed/);
+    }
+  }
+});
+
+test("P90012 recovers an uncertain effect without a second operation", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const model = parseMarkdown(await readFile("tests/markdown/effect.md", "utf8"));
+  const dir = mkdtempSync(join(tmpdir(),"effect-"));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const options = {state:join(dir,"state"),step:"write"};
+  const run = command => runSteps(command,model,new Map(),options);
+  const started = await run("start");
+  options.revision = started.revision;
+  const begun = await run("begin");
+  options.revision = begun.revision;
+  const marker = join(dir,"receipt");
+  await writeFile(marker,begun.effect.id,{flag:"wx"});
+  const resumed = await run("resume");
+  assert.equal(resumed.status,"reconcile");
+  await writeFile(options.state+".lock","simulated interrupted update",{flag:"wx"});
+  await assert.rejects(run("resume"), /EEXIST/);
+  const { unlink } = await import("node:fs/promises");
+  await unlink(options.state+".lock");
+  assert.equal((await run("resume")).effect.id,begun.effect.id);
+  await assert.rejects(run("begin"), /effect already pending/);
+  Object.assign(options,{effect:resumed.effect.id,outputs:JSON.stringify({receipt:marker})});
+  await assert.rejects(run("complete"), /effect requires reconciliation/);
+  Object.assign(options,{outcome:"applied",evidence:await readFile(marker,"utf8")});
+  const reconciled = await run("reconcile");
+  options.revision = reconciled.revision;
+  assert.equal((await run("complete")).status,"complete");
+  assert.equal(await readFile(marker,"utf8"),begun.effect.id);
+});
+
+test("basic Markdown entries execute with the declared inputs and outputs", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const dir = mkdtempSync(join(tmpdir(),"basic-run-"));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  for (const [id,inputs,outputs] of [
+    ["P90000-00000",{order:"K7",count:3},{label:"K7-7"}],
+    ["P90001-00001",{count:3},{doubled:6}],
+    ["P90002-00000",{label:"K7-7"},{sealed:"K7-7/封"}]
+  ]) {
+    const model = parseMarkdown(await readFile(`tests/markdown/basic/${id}.md`,"utf8"));
+    const options = {state:join(dir,id),inputs:JSON.stringify(inputs)};
+    const start = await runSteps("start",model,new Map(),options);
+    assert.deepEqual(start.next.inputs,inputs);
+    Object.assign(options,{step:start.next.key,revision:start.revision,outputs:JSON.stringify(outputs)});
+    const result = await runSteps("complete",model,new Map(),options);
+    assert.equal(result.status,"complete");
+    assert.deepEqual(result.results[start.next.key],outputs);
+  }
+});
+
+test("P90003 resolves nested caller inputs and preceding outputs", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const definitions = new Map();
+  for (const id of ["P90001-00000","P90001-00001","P90002-00000","P90003-00000"]) {
+    definitions.set(id,parseMarkdown(await readFile(`tests/markdown/basic/${id}.md`,"utf8")));
+  }
+  const model = validateModel(definitions.get("P90003-00000"),[],definitions);
+  const dir = mkdtempSync(join(tmpdir(),"dynamic-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const options = {state:join(dir,"run"),inputs:'{"order":"K7","count":3}'};
+  let result = await runSteps("start",model,definitions,options);
+  const complete = async outputs => {
+    Object.assign(options,{step:result.next.key,revision:result.revision,outputs:JSON.stringify(outputs)});
+    result = await runSteps("complete",model,definitions,options);
+  };
+  assert.deepEqual(result.next.inputs,{count:3});
+  await complete({doubled:6});
+  assert.deepEqual(result.next.inputs,{order:"K7",count:3});
+  await complete({label:"K7-7"});
+  assert.deepEqual(result.next.inputs,{label:"K7-7"});
+  await complete({sealed:"K7-7/封"});
+  await complete({label:"K7-7/封/済"});
+  assert.equal(result.status,"complete");
+  assert.equal(result.results["P90003-00000-task-01"].label,"K7-7");
+  assert.throws(()=>validateModel(parseMarkdown(modelSource()),[],definitions), /invalid binding reference/);
+  function modelSource() {
+    return '<!-- miku-bpmn: markdown-v2 -->\n# test [process P90013-00000]\n## call [call child]\n```miku\ncall: P90002-00000\nbindings: {label: "{{inputs.missing}}"}\n```\n';
+  }
+});
+
+test("new Markdown four structures agree in batch and step modes", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile, readdir } = await import("node:fs/promises");
+  const definitions = new Map();
+  for (const filename of await readdir("tests/markdown/basic")) {
+    const model = parseMarkdown(await readFile("tests/markdown/basic/"+filename,"utf8"));
+    definitions.set(model.ident,model);
+  }
+  const embedded = parseMarkdown(await readFile("tests/markdown/label-contract.md","utf8"));
+  definitions.set(embedded.ident,embedded);
+  const dir = mkdtempSync(join(tmpdir(),"structures-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  for (const id of ["P90006-00000","P90007-00000","P90008-00000","P90009-00000"]) {
+    for (const guidance of ["batch","step"]) {
+      const model = validateModel(definitions.get(id),[],definitions);
+      const options = {state:join(dir,id+guidance),inputs:'{"order":"K7","count":3}',guidance};
+      let result = await runSteps("start",model,definitions,options);
+      let waits = 0;
+      async function run(command, fields) {
+        Object.assign(options,{step:result.next.key,revision:result.revision},fields);
+        result = await runSteps(command,model,definitions,options);
+      }
+      while (result.next) {
+        const next = result.next;
+        if (next.kind === "user") {
+          waits++;
+          if (next.contract?.approval) {
+            await run("wait",{question:"K7-7/青 を確定しますか？"});
+            await run("answer",{question:result.question.id,answer:"approve"});
+          } else {
+            const operations = guidance === "batch" ? result.operations : result.operations.slice(0,1);
+            await run("report",{reports:JSON.stringify(operations.map(op=>({key:op.key,outputs:next.contract?.outputs?.color ? {color:"青"} : {}})))});
+          }
+        } else {
+          const outputs = {};
+          for (const key of Object.keys(next.contract?.outputs ?? {})) {
+            outputs[key] = {number:"K7-7",doubled:6,draft:"K7-7/青",sealed:"K7-7/青/封",label:next.ident.endsWith("task-05") && id !== "P90006-00000" ? "K7-7/青" : "K7-7/青/封/受取箱"}[key];
+            if (key === "label" && next.ident.startsWith("P90001")) outputs[key]="K7-7";
+            if (key === "label" && next.ident.startsWith("P90004")) outputs[key]="K7-7/青";
+            if (key === "label" && next.ident.startsWith("P90005")) outputs[key]=next.inputs.label;
+          }
+          await run("complete",{outputs:JSON.stringify(outputs)});
+        }
+      }
+      assert.equal(waits,guidance==="batch"?3:5,id);
+      assert.equal(result.status,"complete");
+      assert.equal(Object.values(result.results).at(-1).label,"K7-7/青/封/受取箱",id);
+    }
+  }
+});
+
+test("process rejects missing or mistyped final output", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const dir = mkdtempSync(join(tmpdir(),"process-output-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const model = parseMarkdown('<!-- miku-bpmn: markdown-v2 -->\n# Test [process P90013-00000]\n```miku\noutputs: {label: string}\n```\n## Work [task work]\n');
+  const options = {state:join(dir,"state")};
+  const started = await runSteps("start",model,new Map(),options);
+  Object.assign(options,{step:"work",revision:started.revision,outputs:"{}"});
+  await assert.rejects(runSteps("complete",model,new Map(),options), /invalid output label/);
+  assert.equal((await runSteps("resume",model,new Map(),options)).next.key,"work");
+  options.outputs = '{"label":"done"}';
+  assert.equal((await runSteps("complete",model,new Map(),options)).outputs.label,"done");
+});
+
+test("partial call endpoint returns validated child result and stops", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const definitions = new Map();
+  for (const id of ["P90001-00000","P90001-00001","P90002-00000","P90003-00000"]) {
+    const model = parseMarkdown(await readFile(`tests/markdown/basic/${id}.md`,"utf8"));
+    definitions.set(id,model);
+  }
+  const model = validateModel(definitions.get("P90003-00000"),[],definitions);
+  const dir = mkdtempSync(join(tmpdir(),"endpoint-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const options = {state:join(dir,"state"),inputs:'{"order":"K7","count":3}',endpoint:"P90003-00000-task-01"};
+  let result = await runSteps("start",model,definitions,options);
+  Object.assign(options,{step:result.next.key,revision:result.revision,outputs:'{"doubled":6}'});
+  result = await runSteps("complete",model,definitions,options);
+  Object.assign(options,{step:result.next.key,revision:result.revision,outputs:'{"label":"K7-7"}'});
+  result = await runSteps("complete",model,definitions,options);
+  assert.equal(result.status,"complete");
+  assert.deepEqual(result.outputs,{label:"K7-7"});
+  assert.equal(result.results["P90003-00000-task-02"],undefined);
+});
+test("child process outputs must be complete even if caller maps only one", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const child = parseMarkdown('<!-- miku-bpmn: markdown-v2 -->\n# Child [process P90020-00000]\n```miku\noutputs: {label: string, proof: string}\n```\n## Work [task work]\n');
+  const parent = parseMarkdown('<!-- miku-bpmn: markdown-v2 -->\n# Parent [process P90021-00000]\n```miku\noutputs: {label: string}\n```\n## Child [call child]\n```miku\ncall: P90020-00000\nbindings: {}\noutputs: {label: string}\nreturns: {label: label}\n```\n');
+  const defs = new Map([[child.ident,child]]);
+  validateModel(parent,[],defs);
+  const dir = mkdtempSync(join(tmpdir(),"child-output-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const options = {state:join(dir,"state")};
+  const start = await runSteps("start",parent,defs,options);
+  Object.assign(options,{step:start.next.key,revision:start.revision,outputs:'{"label":"ok"}'});
+  await assert.rejects(runSteps("complete",parent,defs,options), /invalid output proof/);
+  assert.equal((await runSteps("resume",parent,defs,options)).next.key,start.next.key);
+  options.outputs = '{"label":"ok","proof":"checked"}';
+  const result = await runSteps("complete",parent,defs,options);
+  assert.deepEqual(result.outputs,{label:"ok"});
+});
