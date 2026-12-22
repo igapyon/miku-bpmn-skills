@@ -25,6 +25,10 @@ In a Git repository, confirm that the intended path is ignored before writing, f
 
 Keep files needed for resumption or recovery until the work is complete. Save deliverables at their designated destinations.
 
+## Embedded Sub-Processes
+
+Enter an embedded Sub-Process at its own start event and follow its local Sequence Flows. Keep a frame for each invocation containing the parent task ID, invocation number, mapped inputs, current child position, and expected outputs. A pause retains that frame and the pending question. On completion, check the child completion conditions, map the returned values, mark that invocation complete, and resume the parent at its outgoing Sequence Flow. A completed invocation is reused only for the same inputs and evidence. Keep the guidance preference across the boundary. Apply the same rules to Call Activities; do not pause merely because a child returned.
+
 ## Guide human operations
 
 - For a User Task, tell the person what to do or decide, give the relevant context or evidence, and say what result to report. Use their requested level of detail. When their preference is unknown, start with the next operation and mention that the remaining operations can be shown together.
@@ -61,3 +65,9 @@ Use any task-specific display template with actual values, preserving required i
 Daybook activity recording is optional for saved Process runs, including called Processes. Save an activity only when the user requests recording, and within the scope they requested. Use the conversation, verified results, and available runner receipts for ordinary handoffs and resumption.
 
 When recording is requested, use the miku-daybook activity workflow at relevant handoffs, pauses, and completion within that scope. Include the Process and Task IDs, execution scope, completed operations and outputs, current guidance mode, and the next operation or decision needed. In Detailed Activity Mode, also record each meaningful group of actions. For Agent Skill calls, include the full skill name, workflow, inputs, outcome, and any run or operation ID returned.
+
+## Task results and presentation
+
+Keep caller-facing results separate from user-facing summaries. Define named outputs, their types, completion conditions and evidence in the task or subprocess. A completed inspection may return a negative or inconclusive decision; branch on that value, not on the fact that the inspection ended. Distinguish zero from unknown. Tie evidence to the exact artifact identity, and recheck before dependent effects when it may have changed. Capture command output as evidence, summarize verified results using the task template, and expose diagnostic details when needed.
+
+For an explicit cross-conversation resume, save a checkpoint in the run directory containing the definition identity and digest, requested endpoint, target identity, invocation frames and completed results, evidence sources, approvals bound to their subjects, pending question and guidance mode. On reload verify the definition and target identities; revalidate affected evidence and reconcile uncertain effects before repeating them. A human report is evidence of a reported event and is not an authorization for another operation.

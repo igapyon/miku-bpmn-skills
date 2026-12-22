@@ -49,11 +49,13 @@ try {
     recursive: true,
     filter: (source) => {
       const name = path.basename(source);
-      if (excluded.has(name)) return false;
+      if (excluded.has(name) || name.endsWith(".py") || name === "__pycache__") return false;
       const relative = path.relative(skillRoot, source).split(path.sep).join("/");
       return ![...skillScratch].some((entry) => relative === entry || relative.startsWith(`${entry}/`));
     },
   });
+
+  execFileSync(process.execPath, [path.join(root, "scripts/build-cli.mjs"), path.join(contents, skill, "scripts/miku-bpmn.mjs")], { stdio: "inherit" });
 
   const zipPath = path.join(temporary, zipName);
   execFileSync("zip", ["-X", "-qr", zipPath, ...bundleFiles, "skills"], {
