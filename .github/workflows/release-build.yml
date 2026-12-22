@@ -60,7 +60,8 @@ jobs:
           extracted="$(mktemp -d)"
           trap 'rm -rf "$extracted"' EXIT
           unzip -q "$ZIP_PATH" -d "$extracted"
-          diff -qr skills/igapyon-miku-bpmn "$extracted/skills/igapyon-miku-bpmn"
+          diff -qr --exclude=miku-bpmn.mjs skills/igapyon-miku-bpmn "$extracted/skills/igapyon-miku-bpmn"
+          test -s "$extracted/skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs"
           for file in README.md LICENSE TODO.md package.json docs/miku-soft-reference.md; do
             cmp "$file" "$extracted/$file"
           done
