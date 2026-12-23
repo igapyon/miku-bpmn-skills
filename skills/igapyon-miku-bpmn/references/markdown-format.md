@@ -1,6 +1,6 @@
 # Experimental Markdown format
 
-Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. Contract keys include inputs, outputs, enums and summary. Types are path, string and integer. Declare an enum as a mapping from canonical lowercase codes to accepted labels, for example `enums: {color: {red: 赤, blue: 青, green: 緑}}` alongside `outputs: {color: string}`. The runtime accepts either a code or its declared label and stores the canonical code. Summary variables refer to local outputs. Run `node scripts/miku-bpmn.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
+Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. Contract keys include inputs, outputs, enums and summary. Types are path, string and integer. Declare an enum as a mapping from canonical lowercase codes to accepted labels, for example `enums: {color: {red: 赤, blue: 青, green: 緑}}` alongside `outputs: {color: string}`. The runtime accepts either a code or its declared label and stores the canonical code. Summary variables refer to local outputs. During development, run `node src/cli.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
 
 ## Experimental markdown-v2
 
@@ -8,7 +8,7 @@ Use the markdown-v2 marker for call and route declarations in miku blocks. For a
 
 ## Step execution
 
-Run `node scripts/miku-bpmn.mjs start FILE --steps --state STATE --inputs JSON`. Repeat FILE, --steps, --state and every --definition FILE on each command. For a limited request pass --endpoint KEY at start. For the ZIP example use build, inspect/count (default inspection scope), or attach only on explicit request. Inspect the definition to resolve the endpoint before starting.
+During development, run `node src/cli.mjs start FILE --steps --state STATE --inputs JSON`. In a bundled installation, use `node scripts/miku-bpmn.mjs` instead. Repeat FILE, --steps, --state and every --definition FILE on each command. For a limited request pass --endpoint KEY at start. For the ZIP example use build, inspect/count (default inspection scope), or attach only on explicit request. Inspect the definition to resolve the endpoint before starting.
 
 Use next or resume to read the current step. For changes supply --revision REVISION and --step KEY from the latest result. Execute an agent task from its body and inputs and return complete --outputs JSON. Use wait --question TEXT for a human decision, then answer --question ID --answer approve|revise|cancel only from the actual reply. A required approval must be obtained before advancing. After revision regenerate the draft from the correction and present it again. Use report --reports JSON for consecutive human operations, an array of objects with key and outputs, in order. Supply {} for an operation without outputs. Check the target and human report before submitting it. Stop the group at any approval or agent step.
 
@@ -25,6 +25,26 @@ Declare effect: external on an agent task that can create an external effect. Be
 In step execution, bindings can be literal values or quoted references such as "{{inputs.count}}" and "{{previous.label}}". The second form names a preceding sibling step ID and its output. The checker validates source and destination types, and the engine resolves references in the appropriate invocation scope. Use optional_inputs for optional typed arguments. For dynamic binding use --steps; the older invocation-only profile handles literal bindings. A call ID can be used as an endpoint to stop after the complete child returns.
 
 ## Managed runs
+
+In markdown-v2, put one role anchor on its own line inside the declared step:
+`[miku:ai:compute]`, `[miku:human:input]`, `[miku:human:action]`, or
+`[miku:human:approval]`. An approval anchor requires an approval contract.
+Inside a user step, `[miku:display]` followed by a text fence supplies the
+display message. An approval template must include its declared subject,
+for example `{{draft}}`. Add these anchors to each applicable step so the
+responsible actor and user-facing text are explicit. The CLI returns the actor,
+action, waiting state and rendered display to the caller.
+
+Use `same_as` in a task contract to require an output to equal a process input
+or an earlier sibling output, for example `same_as: {label: inputs.label}` or
+`same_as: {label: P90004-00000-task-03.draft}`. The checker validates the
+reference and its type. The runtime rejects a mismatching output before it
+advances the process.
+
+Managed responses include `actor`, `action`, `waitForHuman`, `instruction`
+and `display`. Execute AI instructions internally. For human steps, use
+the rendered display and the current response ID. In batch mode use
+`operations` to include the remaining operations in the same prompt.
 
 Place each definition at `<process-id>.md` directly under the definition root. For a different filename or a subdirectory, specify `--definition P90009-00000=examples/label-contract.md` at start. Repeat this option for each explicit mapping. The runtime loads the entry and its transitive calls, and saves the path list for subsequent commands. The declared process ID must match the requested ID. If an older run has no saved path list, supply any needed explicit mappings to resume it. The next successful response saves the resolved list after checking the original definition signature.
 

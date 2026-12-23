@@ -119,6 +119,11 @@ function apply(state, steps, event) {
     }
     event.outputs = normalizeValues(current.contract, event.outputs);
     validateValues(current.contract?.outputs, event.outputs);
+    for (const [output, reference] of Object.entries(current.contract?.same_as ?? {})) {
+      const [source, field] = reference.split(".");
+      const expected = source === "inputs" ? state.inputs[field] : state.results[steps.find(step => step.ident === source)?.key]?.[field];
+      requireState(expected !== undefined && event.outputs[output] === expected, `output ${output} must match ${reference}`);
+    }
     state.results[current.key] = event.outputs;
     let returned = event.outputs;
     for (const {call, key, outputs} of current.returnMappings ?? []) {
@@ -161,7 +166,7 @@ export async function runSteps(command, model, definitions, options) {
       requireState(end >= 0 && steps[end].kind !== "gateway", "unknown endpoint");
       steps.length = end + 1;
     }
-    const state = { index: 0, events: [], results: Object.create(null), question: null };
+    const state = { index: 0, events: [], results: Object.create(null), question: null, inputs: record.inputs };
     requireState(steps[0]?.kind !== "gateway", "initial gateway requires a decision");
     for (const event of record.events) apply(state, steps, event);
     const managed = Boolean(record.managed);
@@ -251,6 +256,11 @@ export async function runSteps(command, model, definitions, options) {
       const finalMapping = lastStep?.returnMappings?.at(-1);
       outputs = state.results[finalMapping?.key ?? lastStep?.key] ?? {};
       validateValues(model.contract?.outputs, outputs);
+      for (const [output, reference] of Object.entries(model.contract?.same_as ?? {})) {
+        const [source, field] = reference.split(".");
+        const expected = source === "inputs" ? record.inputs[field] : state.results[steps.find(step => step.ident === source)?.key]?.[field];
+        requireState(expected !== undefined && outputs[output] === expected, `output ${output} must match ${reference}`);
+      }
     }
     const last = state.events.at(-1);
     const previous = steps.find(step => step.key === last?.key);
@@ -271,7 +281,14 @@ export async function runSteps(command, model, definitions, options) {
       operations.push({key: step.key, name: step.name});
       if (record.guidance !== "batch") break;
     }
-    return { ...(managed && current ? {responseId: tokenFor(current), expected: current.contract?.outputs ?? {}} : {}), guidance: record.guidance ?? "step", operations, revision: record.run + "/" + record.events.length, status: state.cancelled ? "cancelled" : !current ? "complete" : state.effect && !state.effect.evidence ? "reconcile" : state.question ? "waiting" : "ready",
+    const actor = current?.kind === "user" ? "human" : current ? "ai" : null;
+    const action = current?.presentation?.action ?? (state.question ? "approval" : actor === "human" ? "input" : actor === "ai" ? "execute" : null);
+    const displayText = actor === "human"
+      ? current.presentation?.display?.replace(/\{\{(.*?)\}\}/g, (_, key) => String(state.question?.subject?.[key])) ?? state.question?.text ?? current.name
+      : null;
+    const display = displayText ? "[miku-bpmn] " + displayText.replace(/^(?:\[miku-bpmn\]\s*)+/, "") : null;
+    return { ...(managed ? {actor, action, waitForHuman: actor === "human", instruction: actor === "ai" ? current.body.join("\n").trim() : null, display} : {}),
+      ...(managed && current ? {responseId: tokenFor(current), expected: current.contract?.outputs ?? {}} : {}), guidance: record.guidance ?? "step", operations, revision: record.run + "/" + record.events.length, status: state.cancelled ? "cancelled" : !current ? "complete" : state.effect && !state.effect.evidence ? "reconcile" : state.question ? "waiting" : "ready",
       effect: state.effect ?? null,
       outputs, next: current ?? null, question: state.question, results: state.results, summary: summary ?? null };
   } finally {

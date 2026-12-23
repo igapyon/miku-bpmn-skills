@@ -30,6 +30,16 @@ test("call references and IDs", () => {
   assert.throws(() => parseMarkdown(source + "## Other [task child]\n"), /duplicate ID/);
 });
 
+test("P90004 and P90005 annotate actors and enforce same-value contracts", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const id of ["P90004-00000", "P90005-00000"]) {
+    const model = validateModel(parseMarkdown(await readFile(`tests/markdown/basic/${id}.md`, "utf8")));
+    assert.ok(model.children.every(step => step.presentation?.actor));
+  }
+  const source = await readFile("tests/markdown/basic/P90004-00000.md", "utf8");
+  assert.throws(() => validateModel(parseMarkdown(source.replace("P90004-00000-task-03.draft", "missing.draft"))), /invalid same_as reference/);
+});
+
 test("P90011 validates two invocations against the actual definition", () => {
   const child = parseMarkdown(fixture("label-contract"));
   const definitions = new Map([[child.ident, child]]);
