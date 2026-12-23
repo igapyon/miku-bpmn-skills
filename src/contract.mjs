@@ -1,4 +1,17 @@
+import Ajv from "ajv";
 import { parseDocument, isMap, isScalar } from "yaml";
+
+const inputValidator = new Ajv({ strict: true, strictRequired: false, ownProperties: true, allErrors: true });
+const compiledInputSchemas = new WeakMap();
+function compileInputSchema(schema) {
+  let validate = compiledInputSchemas.get(schema);
+  if (!validate) {
+    validate = inputValidator.compile(schema);
+    inputValidator.removeSchema(schema);
+    compiledInputSchemas.set(schema, validate);
+  }
+  return validate;
+}
 
 const allowedTypes = new Set(["path", "string", "integer"]);
 const variablePattern = /\{\{([^{}]+)\}\}/g;
@@ -12,6 +25,10 @@ export function readContract(source, line = 1) {
   if (!isMap(document.contents)) fail("expected contract mapping");
   for (const pair of document.contents.items) {
     if (!isScalar(pair.key) || typeof pair.key.value !== "string") fail("expected string key");
+    if (["input_schema", "display_by_input"].includes(pair.key.value)) {
+      if (!isMap(pair.value)) fail(`${pair.key.value} must be a mapping`);
+      continue;
+    }
     if (pair.key.value === "effect") {
       if (!isScalar(pair.value) || pair.value.value !== "external") fail("invalid effect");
       continue;
@@ -67,6 +84,17 @@ export function readContract(source, line = 1) {
     }
   }
   const data = document.toJS({ maxAliasCount: 0 });
+  if (data.input_schema) {
+    try { compileInputSchema(data.input_schema); }
+    catch (error) { fail(`invalid input_schema: ${error.message}`); }
+  }
+  if (data.display_by_input) {
+    const { field, present, absent } = data.display_by_input;
+    if (Object.keys(data.display_by_input).length !== 3 ||
+        ![field, present, absent].every(value => typeof value === "string" && value.trim())) {
+      fail("display_by_input requires field, present and absent strings");
+    }
+  }
   for (const [field, options] of Object.entries(data.enums ?? {})) {
     if (!Object.hasOwn(data.outputs ?? {}, field) || data.outputs[field] !== "string") fail(`enum ${field} must be a string output`);
     if (Object.values(options).some(label => Object.hasOwn(options, label))) fail(`enum ${field} labels must differ from codes`);
@@ -78,6 +106,12 @@ export function readContract(source, line = 1) {
     if (/\{\{|\}\}/.test(data.summary.replace(variablePattern, ""))) fail("invalid summary template");
   }
   return data;
+}
+
+export function validateInputSchema(schema, inputs) {
+  if (!schema) return;
+  const validate = compileInputSchema(schema);
+  if (!validate(inputs)) throw new Error(`invalid process inputs: ${inputValidator.errorsText(validate.errors)}`);
 }
 
 export function validateValues(types, values) {

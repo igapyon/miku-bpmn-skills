@@ -2,6 +2,8 @@
 
 **miku-bpmn** は、miku-daybook の作業記録から繰り返し使える手順を見つけ、Codex と人がその手順に沿って作業するための Agent Skill です。たとえばリリース作業では、Codex が Draft PR を用意し、人がレビューしてマージしたら、Codex がその結果を確認して次の工程に進みます。
 
+AI が間違えたときも、確認済みの作業や人の判断を活かし、必要な工程だけをやり直せることを目指します。[設計思想](docs/process-design.md) に、結果の確かめ方と人に判断を戻す基準をまとめています。
+
 ## 導入
 
 作業記録から手順を見つける場合や、実行結果を activity に残す場合は、先に `igapyon-miku-daybook` を Codex に配置します。[miku-daybook の導入手順](https://github.com/igapyon/miku-daybook-skills/blob/devel/README.md#導入)

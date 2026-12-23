@@ -1,7 +1,7 @@
 import { inspectZip } from "./zip.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { readFile, writeFile, rename, unlink, link } from "node:fs/promises";
-import { validateValues, normalizeValues, renderSummary, bindingReference } from "./contract.mjs";
+import { validateValues, normalizeValues, renderSummary, bindingReference, validateInputSchema } from "./contract.mjs";
 
 function requireState(ok, reason) {
   if (!ok) throw new Error(reason);
@@ -10,6 +10,7 @@ function requireState(ok, reason) {
 function expand(owner, definitions, inputs, path = [], ancestors = [], context = null) {
   requireState(!ancestors.includes(owner), "recursive call");
   if (!context) {
+    validateInputSchema(owner.contract?.input_schema, inputs);
     validateValues(owner.contract?.inputs, inputs);
     const optional = Object.fromEntries(Object.entries(owner.contract?.optional_inputs ?? {}).filter(([key]) => Object.hasOwn(inputs, key)));
     validateValues(optional, inputs);
@@ -20,11 +21,11 @@ function expand(owner, definitions, inputs, path = [], ancestors = [], context =
     if (node.kind === "subprocess" || node.kind === "call") {
       const child = node.called ? definitions.get(node.called) : node;
       requireState(child && !child.children.some(item => item.kind === "gateway"), "nested branch or missing child");
-      const childContext = node.called ? { bindings: node.contract.bindings, types: {...child.contract?.inputs, ...Object.fromEntries(Object.entries(child.contract?.optional_inputs ?? {}).filter(([key]) => Object.hasOwn(node.contract.bindings ?? {}, key)))}, parent: context, inputs, path } : context;
+      const childContext = node.called ? { bindings: node.contract.bindings, types: {...child.contract?.inputs, ...Object.fromEntries(Object.entries(child.contract?.optional_inputs ?? {}).filter(([key]) => Object.hasOwn(node.contract.bindings ?? {}, key)))}, schema: child.contract?.input_schema, parent: context, inputs, path } : context;
       const nested = expand(child, definitions, inputs, key, [...ancestors, owner], childContext);
       if (node.called) {
         const last = nested.at(-1);
-        last.returnMappings = [...(last.returnMappings ?? []), { call: node, key: key.join("/"), outputs: child.contract?.outputs ?? {} }];
+        last.returnMappings = [...(last.returnMappings ?? []), { call: node, key: key.join("/"), contract: child.contract, context: childContext }];
         if (last.returnMappings.length === 1) last.returnTo = node;
       }
       steps.push(...nested);
@@ -46,8 +47,18 @@ function resolveInputs(context, inputs, results) {
     requireState(values && Object.hasOwn(values, field), `missing binding value ${value}`);
     return [name, values[field]];
   }));
+  validateInputSchema(context.schema, mapped);
   validateValues(context.types, mapped);
   return mapped;
+}
+
+function validateResult(contract, values, inputs, scope, results) {
+  validateValues(contract?.outputs, values);
+  for (const [output, reference] of Object.entries(contract?.same_as ?? {})) {
+    const [source, field] = reference.split(".");
+    const expected = source === "inputs" ? inputs[field] : results[[...scope, source].join("/")]?.[field];
+    requireState(expected !== undefined && values[output] === expected, `output ${output} must match ${reference}`);
+  }
 }
 
 function advance(state, steps) {
@@ -117,21 +128,24 @@ function apply(state, steps, event) {
       requireState(state.effect?.id === event.id && state.effect.evidence, "effect requires reconciliation");
       state.effect = null;
     }
-    event.outputs = normalizeValues(current.contract, event.outputs);
-    validateValues(current.contract?.outputs, event.outputs);
-    for (const [output, reference] of Object.entries(current.contract?.same_as ?? {})) {
-      const [source, field] = reference.split(".");
-      const expected = source === "inputs" ? state.inputs[field] : state.results[steps.find(step => step.ident === source)?.key]?.[field];
-      requireState(expected !== undefined && event.outputs[output] === expected, `output ${output} must match ${reference}`);
-    }
-    state.results[current.key] = event.outputs;
-    let returned = event.outputs;
-    for (const {call, key, outputs} of current.returnMappings ?? []) {
-      validateValues(outputs, returned);
-      const mapped = Object.fromEntries(Object.entries(call.contract.returns ?? {}).map(([name, remote]) => [name, returned[remote]]));
-      validateValues(call.contract.outputs, mapped);
-      state.results[key] = mapped;
-      returned = mapped;
+    const scope = current.key.split("/").slice(0, -1);
+    try {
+      event.outputs = normalizeValues(current.contract, event.outputs);
+      validateResult(current.contract, event.outputs, resolveInputs(current.context, current.inputs, state.results), scope, state.results);
+      state.results[current.key] = event.outputs;
+      let returned = event.outputs;
+      for (const {call, key, contract, context} of current.returnMappings ?? []) {
+        validateResult(contract, returned, resolveInputs(context, current.inputs, state.results), key.split("/"), state.results);
+        const mapped = Object.fromEntries(Object.entries(call.contract.returns ?? {}).map(([name, remote]) => [name, returned[remote]]));
+        validateValues(call.contract.outputs, mapped);
+        state.results[key] = mapped;
+        returned = mapped;
+      }
+    } catch (error) {
+      error.step = current.key;
+      error.code = "output_validation";
+      error.retryable = current.kind === "task" && !current.contract?.effect && !current.contract?.verify;
+      throw error;
     }
     state.index++;
   }
@@ -255,12 +269,7 @@ export async function runSteps(command, model, definitions, options) {
       const lastStep = steps.at(-1);
       const finalMapping = lastStep?.returnMappings?.at(-1);
       outputs = state.results[finalMapping?.key ?? lastStep?.key] ?? {};
-      validateValues(model.contract?.outputs, outputs);
-      for (const [output, reference] of Object.entries(model.contract?.same_as ?? {})) {
-        const [source, field] = reference.split(".");
-        const expected = source === "inputs" ? record.inputs[field] : state.results[steps.find(step => step.ident === source)?.key]?.[field];
-        requireState(expected !== undefined && outputs[output] === expected, `output ${output} must match ${reference}`);
-      }
+      validateResult(model.contract, outputs, record.inputs, [], state.results);
     }
     const last = state.events.at(-1);
     const previous = steps.find(step => step.key === last?.key);
@@ -283,8 +292,17 @@ export async function runSteps(command, model, definitions, options) {
     }
     const actor = current?.kind === "user" ? "human" : current ? "ai" : null;
     const action = current?.presentation?.action ?? (state.question ? "approval" : actor === "human" ? "input" : actor === "ai" ? "execute" : null);
+    const conditional = current?.contract?.display_by_input;
+    const conditionalText = conditional
+      ? (Object.hasOwn(current.inputs, conditional.field) ? conditional.present : conditional.absent)
+        .replace(/\{\{([^{}]+)\}\}/g, (_, field) => {
+          const outputs = state.results[steps[state.index - 1]?.key];
+          requireState(outputs && Object.hasOwn(outputs, field), `missing preceding display output ${field}`);
+          return String(outputs[field]);
+        })
+      : undefined;
     const displayText = actor === "human"
-      ? current.presentation?.display?.replace(/\{\{(.*?)\}\}/g, (_, key) => String(state.question?.subject?.[key])) ?? state.question?.text ?? current.name
+      ? conditionalText ?? current.presentation?.display?.replace(/\{\{(.*?)\}\}/g, (_, key) => String(state.question?.subject?.[key])) ?? state.question?.text ?? current.name
       : null;
     const display = displayText ? "[miku-bpmn] " + displayText.replace(/^(?:\[miku-bpmn\]\s*)+/, "") : null;
     return { ...(managed ? {actor, action, waitForHuman: actor === "human", instruction: actor === "ai" ? current.body.join("\n").trim() : null, display} : {}),

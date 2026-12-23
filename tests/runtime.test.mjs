@@ -497,6 +497,7 @@ test("managed CLI resumes P90006 across invocations and returns the final parent
   assert.equal(result.next.ident,"P90004-00000-task-01");
   await respond("F2-19");
   assert.equal(result.next.ident,"P90004-00000-task-02");
+  assert.equal(result.display,"[miku-bpmn] 荷札番号 F2-19 を使います。\n荷札の色を選んでください。");
   await respond("青");
   assert.equal(result.next.ident,"P90004-00000-task-03");
   assert.equal(result.action,"compute");
@@ -513,6 +514,11 @@ test("managed CLI resumes P90006 across invocations and returns the final parent
   assert.equal(result.next.ident,"P90005-00000-task-01");
   await respond('{"done":3}');
   assert.equal(result.next.ident,"P90005-00000-task-04");
+  const rejectedResponse = result.responseId;
+  await assert.rejects(respond("F2-19/blue/extra"), error =>
+    error.code === "output_validation" && error.retryable && /must match inputs.label/.test(error.message));
+  result = await runManaged(["next",runId], {"run-dir":dir});
+  assert.equal(result.responseId,rejectedResponse);
   await respond("F2-19/blue");
   assert.equal(result.next.ident,"P90002-00000-task-01");
 
@@ -524,4 +530,25 @@ test("managed CLI resumes P90006 across invocations and returns the final parent
   await respond("F2-19/blue/封/受取箱");
   assert.equal(result.status,"complete");
   assert.deepEqual(result.outputs,{label:"F2-19/blue/封/受取箱"});
+});
+
+test("P90004 validates process inputs and displays the correct label origin", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "p90004-inputs-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const start = inputs => runManaged(["start", "P90004"], {
+    "definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify(inputs)
+  });
+  await assert.rejects(start({order:"F2", count:0}), /invalid process inputs/);
+  await assert.rejects(start({order:"F2"}), /invalid process inputs/);
+  await assert.rejects(start({label:""}), /invalid process inputs/);
+  for (const [inputs, wording] of [[{label:"F2-19"}, "を使います。"], [{order:"F2",count:9}, "を作成しました。"]]) {
+    const run = await start(inputs);
+    const respond = (step, value) => runManaged(["respond",run.runId,step.responseId], {"run-dir":dir,value});
+    const color = await respond(run, "F2-19");
+    assert.equal(color.display, `[miku-bpmn] 荷札番号 F2-19 ${wording}\n荷札の色を選んでください。`);
+    await assert.rejects(respond(color, "purple"), /invalid output color/);
+    const draft = await respond(color, "blue");
+    assert.equal(draft.action, "compute");
+  }
 });
