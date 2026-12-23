@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "adm-zip": "0.6.1",
+    "ajv": "8.20.0",
     "bpmn-moddle": "10.4.0",
     "yaml": "2.9.1"
   },

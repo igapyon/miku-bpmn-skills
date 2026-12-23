@@ -2,7 +2,7 @@ import { runManaged } from "./run.mjs";
 import { inspectZip } from "./zip.mjs";
 import { runSteps } from "./runtime.mjs";
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
-import { compileBpmn, readBpmn } from "./bpmn.mjs";
+import { checkBpmnAnchors, compileBpmn, readBpmn } from "./bpmn.mjs";
 import { startCalls, verifyCalls, nextCall, completeCall, waitForDecision, answerDecision } from "./invocations.mjs";
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
@@ -11,9 +11,10 @@ import { parseMarkdown, validateModel } from "./markdown.mjs";
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
+    options: { bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
   });
   const [command, file] = positionals;
+  if (values.bpmn !== undefined && command !== "check") throw new Error("--bpmn requires check");
   if (command === "run") {
     console.log(JSON.stringify(await runManaged(positionals.slice(1), values)));
   } else {
@@ -37,6 +38,10 @@ try {
     }
     for (const child of definitions.values()) validateModel(child, values["call-target"], definitions);
     const model = validateModel(parseMarkdown(source), values["call-target"], definitions);
+    if (values.bpmn !== undefined) {
+      const xml = await readFile(values.bpmn, "utf8");
+      await checkBpmnAnchors(model, xml, [...(values["call-target"] ?? []), ...definitions.keys()]);
+    }
     if (["start", "resume", "next", "report", "begin", "reconcile", "wait", "answer", "complete"].includes(command)) {
       if (!values.state) throw new Error("--state is required");
       if (values.steps) {
@@ -75,6 +80,10 @@ try {
   }
   }
 } catch (error) {
-  console.error(`[miku-bpmn] ${error.message}`);
+  if (process.argv.includes("--json") && error.code === "output_validation") {
+    console.error(JSON.stringify({code:error.code, step:error.step, retryable:error.retryable, message:error.message}));
+  } else {
+    console.error(`[miku-bpmn] ${error.message}`);
+  }
   process.exitCode = 1;
 }

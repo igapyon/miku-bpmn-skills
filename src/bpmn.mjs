@@ -1,8 +1,7 @@
 import { BpmnModdle } from "bpmn-moddle";
-import { validateModel } from "./markdown.mjs";
+import { bpmnTypes, validateModel } from "./markdown.mjs";
 
 const moddle = new BpmnModdle();
-const types = { task: "Task", decision: "Task", user: "UserTask", subprocess: "SubProcess", call: "CallActivity", gateway: "ExclusiveGateway" };
 const create = (type, attributes) => moddle.create(`bpmn:${type}`, attributes);
 
 export async function readBpmn(xml, availableCalls = []) {
@@ -32,22 +31,39 @@ export async function readBpmn(xml, availableCalls = []) {
   return rootElement;
 }
 
+export async function checkBpmnAnchors(model, xml, availableCalls = []) {
+  const { rootElements } = await readBpmn(xml, availableCalls);
+  function check(node, siblings) {
+    const match = siblings.find(element => element.id === node.ident);
+    if (!match) throw new Error(`line ${node.line}: BPMN element ${node.ident} is missing from its scope`);
+    const expectedType = `bpmn:${bpmnTypes[node.kind]}`;
+    if (match.$type !== expectedType) {
+      throw new Error(`line ${node.line}: BPMN element ${node.ident} is ${match.$type}, expected ${expectedType}`);
+    }
+    for (const child of node.children) check(child, match.flowElements ?? []);
+  }
+  check(model, rootElements);
+}
+
 export async function compileBpmn(model, availableCalls = [], definitions = new Map()) {
   validateModel(model, availableCalls, definitions);
   availableCalls = [...availableCalls, ...definitions.keys()];
   const process = create("Process", { id: model.ident, name: model.name, isExecutable: false });
+  if (model.bpmnAnchor) process.documentation = [create("Documentation", { text: model.bpmnAnchor })];
   const root = create("Definitions", { id: "Generated_definitions", targetNamespace: `https://example.org/miku-bpmn/${model.ident}`, rootElements: [process] });
   function scope(container, owner) {
     const start = create("StartEvent", { id: `Generated_${owner.ident}_start` });
     const end = create("EndEvent", { id: `Generated_${owner.ident}_end` });
     const nodes = new Map();
     for (const step of owner.children) {
-      const node = create(types[step.kind], { id: step.ident, name: step.name });
-      if (step.presentation) {
+      const node = create(bpmnTypes[step.kind], { id: step.ident, name: step.name });
+      if (step.presentation || step.bpmnAnchor) {
+        const presentation = step.presentation ?? {};
         const details = [
-          step.presentation.actor && `actor=${step.presentation.actor}`,
-          step.presentation.action && `action=${step.presentation.action}`,
-          step.presentation.display !== undefined && `display=${step.presentation.display}`
+          step.bpmnAnchor,
+          presentation.actor && `actor=${presentation.actor}`,
+          presentation.action && `action=${presentation.action}`,
+          presentation.display !== undefined && `display=${presentation.display}`
         ].filter(Boolean).join("\n");
         node.documentation = [create("Documentation", { text: details })];
       }

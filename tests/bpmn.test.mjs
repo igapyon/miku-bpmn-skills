@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { compileBpmn, readBpmn } from "../src/bpmn.mjs";
+import { checkBpmnAnchors, compileBpmn, readBpmn } from "../src/bpmn.mjs";
 import { parseMarkdown } from "../src/markdown.mjs";
 
 const fixture = name => readFileSync(new URL(`markdown/${name}.md`, import.meta.url), "utf8");
@@ -56,4 +56,21 @@ test("basic Markdown definitions preserve legacy topology", async () => {
     assert.equal(generated.rootElements[0].id,id);
     assert.deepEqual(shape(generated.rootElements[0]),shape((await readBpmn(old, ids)).rootElements[0]));
   }
+});
+
+test("P90004 anchors match existing BPMN IDs and types and survive XML compilation", async () => {
+  const model = parseMarkdown(fixture("basic/P90004-00000"));
+  const source = readFileSync(new URL("P90004/P90004-00000.md", catalog), "utf8");
+  const xml = source.split("```xml\n")[1].split("```")[0];
+  await checkBpmnAnchors(model, xml);
+  const changedType = xml.replace('<bpmn:userTask id="P90004-00000-task-02"', '<bpmn:task id="P90004-00000-task-02"');
+  await assert.rejects(checkBpmnAnchors(model, changedType), /expected bpmn:UserTask/);
+  assert.throws(() => parseMarkdown(fixture("basic/P90004-00000").replace("[miku:bpmn:task:", "[miku:bpmn:scriptTask:")), /unsupported BPMN element/);
+  const changedId = fixture("basic/P90004-00000")
+    .replace("[miku:bpmn:userTask:P90004-00000-task-02]", "[miku:bpmn:userTask:missing]");
+  await assert.rejects(checkBpmnAnchors(parseMarkdown(changedId), xml), /element missing is missing/);
+
+  const generated = await readBpmn(await compileBpmn(model));
+  const approval = generated.rootElements[0].flowElements.find(element => element.id === "P90004-00000-task-04");
+  assert.ok(approval.documentation[0].text.startsWith("[miku:bpmn:userTask:P90004-00000-task-04]"));
 });
