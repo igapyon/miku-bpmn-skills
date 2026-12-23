@@ -1,7 +1,7 @@
 import { inspectZip } from "./zip.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { readFile, writeFile, rename, unlink, link } from "node:fs/promises";
-import { validateValues, renderSummary, bindingReference } from "./contract.mjs";
+import { validateValues, normalizeValues, renderSummary, bindingReference } from "./contract.mjs";
 
 function requireState(ok, reason) {
   if (!ok) throw new Error(reason);
@@ -104,6 +104,7 @@ function apply(state, steps, event) {
       const step = steps[state.index];
       requireState(report.outputs && typeof report.outputs === "object" && !Array.isArray(report.outputs), "missing report outputs");
       requireState(step?.kind === "user" && !step.contract?.approval && report.key === step.key, "report crosses decision or task");
+      report.outputs = normalizeValues(step.contract, report.outputs);
       validateValues(step.contract?.outputs, report.outputs);
       state.results[step.key] = report.outputs;
       state.index++;
@@ -116,6 +117,7 @@ function apply(state, steps, event) {
       requireState(state.effect?.id === event.id && state.effect.evidence, "effect requires reconciliation");
       state.effect = null;
     }
+    event.outputs = normalizeValues(current.contract, event.outputs);
     validateValues(current.contract?.outputs, event.outputs);
     state.results[current.key] = event.outputs;
     let returned = event.outputs;
@@ -139,9 +141,14 @@ export async function runSteps(command, model, definitions, options) {
   await writeFile(lock, String(process.pid), { flag: "wx", mode: 0o600 });
   try {
     const start = command === "start";
-    const record = start ? { version: 1, run: randomUUID(), signature, endpoint: options.endpoint ?? model.contract?.endpoint, inputs: JSON.parse(options.inputs ?? "{}"), events: [] }
+    const record = start ? { version: 1, run: options.runId ?? randomUUID(), managed: options.managed, signature, endpoint: options.endpoint ?? model.contract?.endpoint, inputs: JSON.parse(options.inputs ?? "{}"), events: [] }
       : JSON.parse(await readFile(file, "utf8"));
     requireState(record.version === 1 && record.signature === signature, "definition or state version changed");
+    if (!start && options.managed) {
+      requireState(!record.managed?.files ||
+        JSON.stringify(record.managed.files) === JSON.stringify(options.managed.files), "saved definition list changed");
+      record.managed = options.managed;
+    }
     if (options.guidance !== undefined) {
       requireState(["batch", "step"].includes(options.guidance), "invalid guidance");
       requireState(start || !["next","resume"].includes(command), "change guidance with a progress update");
@@ -157,6 +164,50 @@ export async function runSteps(command, model, definitions, options) {
     const state = { index: 0, events: [], results: Object.create(null), question: null };
     requireState(steps[0]?.kind !== "gateway", "initial gateway requires a decision");
     for (const event of record.events) apply(state, steps, event);
+    const managed = Boolean(record.managed);
+    const tokenFor = step => createHash("sha256").update(JSON.stringify([record.run + "/" + record.events.length, step.key])).digest("hex");
+    if (command === "respond") {
+      const step = steps[state.index];
+      requireState(step && !state.cancelled && options.response === tokenFor(step), "stale or invalid response ID");
+      requireState(step.contract?.effect !== "external", "external effect requires explicit begin and reconciliation");
+      options.revision = record.run + "/" + record.events.length;
+      options.step = step.key;
+      if (step.contract?.approval === "required") {
+        requireState(state.question, "missing approval question");
+        command = "answer";
+        options.question = state.question.id;
+        options.answer = options.value;
+      } else {
+        const types = step.contract?.outputs ?? {};
+        const keys = Object.keys(types);
+        let value = options.value;
+        try { value = JSON.parse(value); } catch { /* plain text */ }
+        const outputs = keys.length === 0 && value === "done" ? {}
+          : keys.length === 1 && (value === null || typeof value !== "object")
+            ? { [keys[0]]: value } : value;
+        if (step.kind === "user") {
+          command = "report";
+          const group = [];
+          for (const item of steps.slice(state.index)) {
+            if (item.kind !== "user" || item.contract?.approval) break;
+            group.push(item);
+            if (record.guidance !== "batch") break;
+          }
+          if (value === "done" || value?.done !== undefined) {
+            const count = value === "done" ? 1 : value.done;
+            requireState(Number.isInteger(count) && count > 0 && count <= group.length, "invalid report count");
+            group.splice(count);
+            requireState(group.every(item => !Object.keys(item.contract?.outputs ?? {}).length), "report requires outputs");
+            options.reports = JSON.stringify(group.map(item => ({key: item.key, outputs: {}})));
+          } else {
+            options.reports = JSON.stringify([{key: step.key, outputs}]);
+          }
+        } else {
+          command = "complete";
+          options.outputs = JSON.stringify(outputs);
+        }
+      }
+    }
     if (!start && !["resume", "next"].includes(command)) {
       requireState(options.revision === record.run + "/" + record.events.length, "stale revision");
       const event = { action: command, key: options.step };
@@ -179,6 +230,14 @@ export async function runSteps(command, model, definitions, options) {
           requireState(actual.decision === "allow" && state.results["inspect/count"]?.archive_id === actual.archive_id, "archive recheck failed");
         }
       }
+      apply(state, steps, event);
+      record.events.push(event);
+    }
+    const pending = steps[state.index];
+    if (managed && (start || !["next", "resume"].includes(command)) && !state.cancelled && pending?.contract?.approval === "required" && !state.question) {
+      const field = pending.contract.subject;
+      const subject = field === undefined ? "" : String(state.events.at(-1)?.outputs?.[field]);
+      const event = {action: "wait", key: pending.key, id: randomUUID(), text: subject + " この内容で確定してよいですか？"};
       apply(state, steps, event);
       record.events.push(event);
     }
@@ -210,8 +269,9 @@ export async function runSteps(command, model, definitions, options) {
     for (const step of steps.slice(state.index)) {
       if (!current || step.kind !== "user" || step.contract?.approval) break;
       operations.push({key: step.key, name: step.name});
+      if (record.guidance !== "batch") break;
     }
-    return { guidance: record.guidance ?? "step", operations, revision: record.run + "/" + record.events.length, status: state.cancelled ? "cancelled" : !current ? "complete" : state.effect && !state.effect.evidence ? "reconcile" : state.question ? "waiting" : "ready",
+    return { ...(managed && current ? {responseId: tokenFor(current), expected: current.contract?.outputs ?? {}} : {}), guidance: record.guidance ?? "step", operations, revision: record.run + "/" + record.events.length, status: state.cancelled ? "cancelled" : !current ? "complete" : state.effect && !state.effect.evidence ? "reconcile" : state.question ? "waiting" : "ready",
       effect: state.effect ?? null,
       outputs, next: current ?? null, question: state.question, results: state.results, summary: summary ?? null };
   } finally {

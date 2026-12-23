@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -276,4 +276,202 @@ test("child process outputs must be complete even if caller maps only one", asyn
   options.outputs = '{"label":"ok","proof":"checked"}';
   const result = await runSteps("complete",parent,defs,options);
   assert.deepEqual(result.outputs,{label:"ok"});
+});
+
+
+test("managed CLI resolves nested definitions and drives P90007 to completion", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-run-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"step"};
+  let result = await runManaged(["start","P90007"], options);
+  assert.equal(result.next.ident,"P90007-00000-task-01");
+  const runId = result.runId;
+  const respond = async value => { result = await runManaged(["respond",runId,result.responseId], {...options,guidance:undefined,value}); return result; };
+  await respond("F2-19");
+  assert.equal(result.next.ident,"P90007-00000-task-02");
+  await assert.rejects(respond("azure"),/missing or invalid output color/);
+  await respond("青");
+  assert.equal(result.results["P90007-00000-task-02"].color,"blue");
+  await respond("F2-19/blue");
+  assert.equal(result.next.ident,"P90007-00000-task-04");
+  assert.ok(result.question.text.includes("F2-19/blue"));
+  await respond("approve");
+  await respond("done");
+  assert.equal(result.operations.length,1);
+  await respond("done");
+  await respond("done");
+  await respond("done");
+  await respond("done");
+  await respond("F2-19/blue/封/受取箱");
+  assert.equal(result.status,"complete");
+  assert.equal(result.outputs.label,"F2-19/blue/封/受取箱");
+});
+
+test("managed CLI rejects stale response IDs without advancing state", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-stale-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"step"};
+  const result = await runManaged(["start","P90007"], options);
+  await assert.rejects(runManaged(["respond",result.runId,"old-token"], {...options,guidance:undefined,value:"F2-19"}),/stale or invalid response ID/);
+  const stateFile = join(dir,result.runId+".json");
+  const before = readFileSync(stateFile,"utf8");
+  const lock = stateFile+".lock";
+  writeFileSync(lock,"simulated concurrent writer");
+  await assert.rejects(runManaged(["respond",result.runId,result.responseId], {...options,guidance:undefined,value:"F2-19"}),/EEXIST/);
+  assert.equal(readFileSync(stateFile,"utf8"),before);
+  unlinkSync(lock);
+  const current = await runManaged(["next",result.runId], {...options,guidance:undefined});
+  assert.equal(current.revision,result.revision);
+  assert.equal(current.next.ident,result.next.ident);
+});
+
+test("managed CLI accepts a concurrent response only once", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-concurrent-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"step"};
+  const start = await runManaged(["start","P90007"], options);
+  const send = () => runManaged(["respond",start.runId,start.responseId], {...options,guidance:undefined,value:"F2-19"});
+  const outcomes = await Promise.allSettled([send(),send()]);
+  assert.equal(outcomes.filter(item => item.status === "fulfilled").length,1);
+  const current = await runManaged(["next",start.runId], {"run-dir":dir});
+  assert.equal(current.next.ident,"P90007-00000-task-02");
+  assert.equal(current.results[current.next.key],undefined);
+});
+
+test("managed CLI refuses a definition replacement after start without changing state", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-definition-change-"));
+  const root = join(dir,"definitions");
+  cpSync(join(process.cwd(),"tests/markdown/basic"),root,{recursive:true});
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"definition-root":root, "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"batch"};
+  const start = await runManaged(["start","P90006"], options);
+  const child = join(root,"P90001-00001.md");
+  const original = readFileSync(child,"utf8");
+  writeFileSync(child,original.replace("個数を2倍します。","個数を3倍します。"));
+  await assert.rejects(runManaged(["next",start.runId], {"run-dir":dir}),/definition or state version changed/);
+  const record = JSON.parse(readFileSync(join(dir,start.runId+".json"),"utf8"));
+  assert.equal(record.events.length,0);
+});
+
+test("failed state replacement preserves the response ID and permits one retry", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const { default: fs } = await import("node:fs/promises");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const dir = mkdtempSync(join(tmpdir(), "managed-replace-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"run-dir":dir};
+  const start = await runManaged(["start","P90007"], {
+    ...options, "definition-root":"tests/markdown/basic", inputs:'{"order":"F2","count":9}'
+  });
+  const file = join(dir,start.runId+".json");
+  const before = readFileSync(file);
+  const respond = () => runManaged(["respond",start.runId,start.responseId], {...options,value:"F2-19"});
+  const rename = t.mock.method(fs,"rename",async () => {
+    throw Object.assign(new Error("simulated state replacement failure"), {code:"EIO"});
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(respond(),{code:"EIO"});
+    assert.equal(rename.mock.callCount(),1);
+  } finally {
+    rename.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(readFileSync(file),before);
+  assert.deepEqual(await fs.readdir(dir),[start.runId+".json"]);
+  const resumed = await runManaged(["next",start.runId],options);
+  assert.equal(resumed.responseId,start.responseId);
+  const advanced = await respond();
+  assert.equal(advanced.next.ident,"P90007-00000-task-02");
+  await assert.rejects(respond(),/stale or invalid response ID/);
+});
+
+test("failed initial state creation preserves the existing file and removes its lock", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const dir = mkdtempSync(join(tmpdir(), "managed-save-failure-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const model = parseMarkdown(await readFile("tests/markdown/basic/P90007-00000.md", "utf8"));
+  const state = join(dir,"run.json");
+  const original = "existing state must survive";
+  writeFileSync(state,original);
+  await assert.rejects(runSteps("start",model,new Map(),{state,inputs:'{"order":"K7","count":3}'}),/EEXIST/);
+  assert.equal(readFileSync(state,"utf8"),original);
+  assert.throws(()=>readFileSync(state+".lock"),/ENOENT/);
+});
+
+test("managed CLI ignores malformed unrelated definitions and upgrades saved runs", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(),"managed-scope-"));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const root = join(dir,"definitions");
+  cpSync("tests/markdown/basic",root,{recursive:true});
+  writeFileSync(join(root,"P90007-00000.md"),"<!-- miku-bpmn: markdown-v2 -->\ninvalid");
+  const options = {"definition-root":root,"run-dir":dir,inputs:'{"order":"F2","count":9}'};
+  const start = await runManaged(["start","P90006"],options);
+  const file = join(dir,start.runId+".json");
+  const saved = JSON.parse(readFileSync(file,"utf8"));
+  assert.equal(saved.managed.files.length,6);
+  assert.ok(!saved.managed.files.some(([id]) => id === "P90007-00000"));
+  assert.equal((await runManaged(["next",start.runId],options)).responseId,start.responseId);
+  delete saved.managed.files;
+  writeFileSync(file,JSON.stringify(saved));
+  await runManaged(["respond",start.runId,start.responseId],{...options,value:"18"});
+  assert.equal(JSON.parse(readFileSync(file,"utf8")).managed.files.length,6);
+});
+
+test("managed CLI resolves P90006 child and grandchild definitions", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-nested-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const result = await runManaged(["start","P90006"], {"definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"batch"});
+  assert.equal(result.next.ident,"P90001-00001-task-01");
+  assert.deepEqual(result.next.inputs,{count:9});
+});
+
+test("managed CLI resumes P90006 across invocations and returns the final parent output", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "managed-parent-resume-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {"definition-root":"tests/markdown/basic", "run-dir":dir, inputs:JSON.stringify({order:"F2",count:9}), guidance:"batch"};
+  let result = await runManaged(["start","P90006"], options);
+  const runId = result.runId;
+  const respond = async value => {
+    result = await runManaged(["respond",runId,result.responseId], {...options,guidance:undefined,value});
+  };
+
+  await respond("18");
+  assert.equal(result.next.ident,"P90001-00000-task-02");
+  await respond("F2-19");
+  assert.equal(result.next.ident,"P90004-00000-task-01");
+  await respond("F2-19");
+  assert.equal(result.next.ident,"P90004-00000-task-02");
+  await respond("青");
+  assert.equal(result.next.ident,"P90004-00000-task-03");
+  assert.equal(result.results[result.next.key.replace("task-03","task-02")].color,"blue");
+  await respond("F2-19/blue");
+  assert.equal(result.next.ident,"P90004-00000-task-04");
+  assert.match(result.question.text,/F2-19\/blue/);
+  await respond("approve");
+  assert.equal(result.next.ident,"P90004-00000-task-05");
+  await respond("F2-19/blue");
+  assert.equal(result.next.ident,"P90005-00000-task-01");
+  await respond('{"done":3}');
+  assert.equal(result.next.ident,"P90005-00000-task-04");
+  await respond("F2-19/blue");
+  assert.equal(result.next.ident,"P90002-00000-task-01");
+
+  // A new CLI call reloads the run and must resume at the saved next step.
+  result = await runManaged(["next",runId], {"run-dir":dir});
+  assert.equal(result.next.ident,"P90002-00000-task-01");
+  await respond("F2-19/blue/封");
+  assert.equal(result.next.ident,"P90006-00000-task-05");
+  await respond("F2-19/blue/封/受取箱");
+  assert.equal(result.status,"complete");
+  assert.deepEqual(result.outputs,{label:"F2-19/blue/封/受取箱"});
 });

@@ -32,7 +32,7 @@ export function readContract(source, line = 1) {
       if (!isScalar(pair.value) || pair.value.value !== "required") fail("invalid approval");
       continue;
     }
-    if (!["inputs", "optional_inputs", "outputs", "summary", "call", "bindings", "returns", "routes"].includes(pair.key.value)) fail(`unknown contract key ${pair.key.value}`);
+    if (!["inputs", "optional_inputs", "outputs", "enums", "summary", "call", "bindings", "returns", "routes"].includes(pair.key.value)) fail(`unknown contract key ${pair.key.value}`);
     if (["call", "summary"].includes(pair.key.value)) {
       if (!isScalar(pair.value) || typeof pair.value.value !== "string") fail(`${pair.key.value} must be a string`);
     } else if (["bindings", "returns", "routes"].includes(pair.key.value)) {
@@ -40,6 +40,19 @@ export function readContract(source, line = 1) {
       for (const entry of pair.value.items) {
         if (!isScalar(entry.key) || typeof entry.key.value !== "string" || !isScalar(entry.value)) fail("invalid mapping entry");
         if (pair.key.value !== "bindings" && typeof entry.value.value !== "string") fail("mapping target must be a string");
+      }
+    } else if (pair.key.value === "enums") {
+      if (!isMap(pair.value)) fail("enums must be a mapping");
+      for (const field of pair.value.items) {
+        if (!isScalar(field.key) || typeof field.key.value !== "string" || !isMap(field.value) || field.value.items.length < 2) fail("invalid enum field");
+        const codes = new Set();
+        const labels = new Set();
+        for (const option of field.value.items) {
+          if (!isScalar(option.key) || typeof option.key.value !== "string" || !/^[a-z][a-z0-9_-]*$/.test(option.key.value) || !isScalar(option.value) || typeof option.value.value !== "string" || !option.value.value.trim()) fail("invalid enum option");
+          if (codes.has(option.key.value) || labels.has(option.value.value)) fail("duplicate enum option");
+          codes.add(option.key.value);
+          labels.add(option.value.value);
+        }
       }
     } else {
       if (!isMap(pair.value)) fail(`${pair.key.value} must be a mapping`);
@@ -53,6 +66,10 @@ export function readContract(source, line = 1) {
     }
   }
   const data = document.toJS({ maxAliasCount: 0 });
+  for (const [field, options] of Object.entries(data.enums ?? {})) {
+    if (!Object.hasOwn(data.outputs ?? {}, field) || data.outputs[field] !== "string") fail(`enum ${field} must be a string output`);
+    if (Object.values(options).some(label => Object.hasOwn(options, label))) fail(`enum ${field} labels must differ from codes`);
+  }
   if (data.summary !== undefined) {
     for (const [, name] of data.summary.matchAll(variablePattern)) {
       if (!Object.hasOwn(data.outputs ?? {}, name)) fail(`undeclared summary variable ${name}`);
@@ -69,6 +86,20 @@ export function validateValues(types, values) {
       throw new Error(`missing or invalid output ${name}`);
     }
   }
+}
+
+export function normalizeValues(contract, values) {
+  const normalized = { ...values };
+  for (const [field, options] of Object.entries(contract?.enums ?? {})) {
+    if (!Object.hasOwn(normalized, field)) continue;
+    const value = normalized[field];
+    if (typeof value !== "string") throw new Error(`missing or invalid output ${field}`);
+    if (Object.hasOwn(options, value)) continue;
+    const code = Object.entries(options).find(([, label]) => label === value)?.[0];
+    if (code === undefined) throw new Error(`missing or invalid output ${field}`);
+    normalized[field] = code;
+  }
+  return normalized;
 }
 
 export function renderSummary(contract, values) {

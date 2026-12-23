@@ -1,6 +1,6 @@
 # Experimental Markdown format
 
-Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. The supported keys are inputs, outputs and summary. Types are path, string and integer. Summary variables refer to local outputs. Run `node scripts/miku-bpmn.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
+Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. Contract keys include inputs, outputs, enums and summary. Types are path, string and integer. Declare an enum as a mapping from canonical lowercase codes to accepted labels, for example `enums: {color: {red: 赤, blue: 青, green: 緑}}` alongside `outputs: {color: string}`. The runtime accepts either a code or its declared label and stores the canonical code. Summary variables refer to local outputs. Run `node scripts/miku-bpmn.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
 
 ## Experimental markdown-v2
 
@@ -23,3 +23,15 @@ For approval: required, optionally declare subject as the preceding task output 
 Declare effect: external on an agent task that can create an external effect. Before acting, call begin with the current revision and step. Keep the returned effect ID with the actual operation. On resume a reconcile status requires checking the external target. Record reconcile --effect ID --outcome applied|not-applied --evidence TEXT from the observed target. Complete with the effect ID and verified outputs after applied. After not-applied, begin again only when the absence of the effect is established. Leave uncertain outcomes pending. The CLI records evidence supplied by the agent; it cannot independently verify arbitrary external services.
 
 In step execution, bindings can be literal values or quoted references such as "{{inputs.count}}" and "{{previous.label}}". The second form names a preceding sibling step ID and its output. The checker validates source and destination types, and the engine resolves references in the appropriate invocation scope. Use optional_inputs for optional typed arguments. For dynamic binding use --steps; the older invocation-only profile handles literal bindings. A call ID can be used as an endpoint to stop after the complete child returns.
+
+## Managed runs
+
+Place each definition at `<process-id>.md` directly under the definition root. For a different filename or a subdirectory, specify `--definition P90009-00000=examples/label-contract.md` at start. Repeat this option for each explicit mapping. The runtime loads the entry and its transitive calls, and saves the path list for subsequent commands. The declared process ID must match the requested ID. If an older run has no saved path list, supply any needed explicit mappings to resume it. The next successful response saves the resolved list after checking the original definition signature.
+
+For Markdown processes, use the managed CLI to resolve nested definitions automatically:
+
+- `node scripts/miku-bpmn.mjs run start P90006 --definition-root DIR --inputs '{"order":"F2","count":9}' --guidance batch`
+- `node scripts/miku-bpmn.mjs run next RUN_ID`
+- `node scripts/miku-bpmn.mjs run respond RUN_ID RESPONSE_ID --value VALUE`
+
+Use the same working directory or the same explicit --run-dir on each invocation. The engine returns runId and responseId. Use the latest responseId for the actual response; do not retry an outdated ID against another step. Read next after an error. For task outputs use a scalar for one output or a JSON object for multiple outputs ({} for none). For ordinary human reports use the actual value or done for one completed operation; use '{"done":3}' only after the person confirms three consecutive listed operations in batch mode. For approval display the saved question and use approve, revise or cancel from the person's actual reply. Continue ready agent steps automatically. External effect steps require the original explicit begin and reconcile commands; managed respond refuses them.

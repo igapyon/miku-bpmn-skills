@@ -1,3 +1,4 @@
+import { runManaged } from "./run.mjs";
 import { inspectZip } from "./zip.mjs";
 import { runSteps } from "./runtime.mjs";
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
@@ -10,9 +11,12 @@ import { parseMarkdown, validateModel } from "./markdown.mjs";
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
+    options: { "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
   });
   const [command, file] = positionals;
+  if (command === "run") {
+    console.log(JSON.stringify(await runManaged(positionals.slice(1), values)));
+  } else {
   if (positionals.length !== 2 || !["check", "inspect", "compile", "validate", "zip-inspect", "start", "resume", "next", "report", "begin", "reconcile", "wait", "answer", "complete"].includes(command)) {
     throw new Error("usage: miku-bpmn.mjs check|inspect|compile|validate|zip-inspect <file> [--definition FILE] [--json]\nFor execution: start|next|resume|wait|answer|report|complete|begin|reconcile <file> --steps --state FILE");
   }
@@ -67,6 +71,7 @@ try {
     else if (command === "inspect") console.log(JSON.stringify(model, null, 2));
     else if (values.json) console.log(JSON.stringify({ valid: true, processId: model.ident }));
     else console.log(`[miku-bpmn] ${model.ident} の検証に成功しました。`);
+  }
   }
   }
 } catch (error) {
