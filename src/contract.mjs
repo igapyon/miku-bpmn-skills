@@ -32,14 +32,15 @@ export function readContract(source, line = 1) {
       if (!isScalar(pair.value) || pair.value.value !== "required") fail("invalid approval");
       continue;
     }
-    if (!["inputs", "optional_inputs", "outputs", "enums", "summary", "call", "bindings", "returns", "routes"].includes(pair.key.value)) fail(`unknown contract key ${pair.key.value}`);
+    if (!["inputs", "optional_inputs", "outputs", "enums", "summary", "call", "bindings", "returns", "routes", "same_as"].includes(pair.key.value)) fail(`unknown contract key ${pair.key.value}`);
     if (["call", "summary"].includes(pair.key.value)) {
       if (!isScalar(pair.value) || typeof pair.value.value !== "string") fail(`${pair.key.value} must be a string`);
-    } else if (["bindings", "returns", "routes"].includes(pair.key.value)) {
+    } else if (["bindings", "returns", "routes", "same_as"].includes(pair.key.value)) {
       if (!isMap(pair.value)) fail(`${pair.key.value} must be a mapping`);
       for (const entry of pair.value.items) {
         if (!isScalar(entry.key) || typeof entry.key.value !== "string" || !isScalar(entry.value)) fail("invalid mapping entry");
         if (pair.key.value !== "bindings" && typeof entry.value.value !== "string") fail("mapping target must be a string");
+        if (pair.key.value === "same_as" && !/^(inputs|[A-Za-z][A-Za-z0-9_-]*)\.[A-Za-z_][A-Za-z0-9_]*$/.test(entry.value.value)) fail("invalid same_as reference");
       }
     } else if (pair.key.value === "enums") {
       if (!isMap(pair.value)) fail("enums must be a mapping");

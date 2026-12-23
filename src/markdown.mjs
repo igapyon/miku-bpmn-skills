@@ -2,6 +2,7 @@ import { readContract, validateValues, bindingReference } from "./contract.mjs";
 
 const declaration = /^(#+) (.+) \[(process|task|user|subprocess|call|decision|gateway) ([A-Za-z][A-Za-z0-9_-]*)\]$/;
 const marker = "<!-- miku-bpmn: markdown-v1 -->";
+const roleAnchor = /^\[miku:(ai:compute|human:input|human:action|human:approval)\]$/;
 
 function step(kind, ident, name, line) {
   return { kind, ident, name, line, children: [], routes: [], called: null, contract: null, body: [] };
@@ -41,13 +42,20 @@ export function parseMarkdown(source) {
           }
           if ((contract.bindings || contract.returns) && (!version2 || current.kind !== "call" || !contract.call)) fail(number, "mappings require call declaration");
         }
+        else if (fence.display) current.presentation.display = fence.lines.join("\n");
         else current.body.push(line);
         fence = null;
-      } else if (fence.contract) {
+      } else if (fence.contract || fence.display) {
         fence.lines.push(line);
       } else {
         current.body.push(line);
       }
+      continue;
+    }
+    if (current.presentation?.displayPending && line.trim()) {
+      if (!match || match[2].trim() !== "text") fail(number, "display requires a text fence");
+      delete current.presentation.displayPending;
+      fence = { marker: match[1], display: true, lines: [] };
       continue;
     }
     if (match) {
@@ -75,6 +83,13 @@ export function parseMarkdown(source) {
         parent.children.push(child);
         stack.push(child);
       }
+    } else if (version2 && roleAnchor.test(line)) {
+      const [actor, action] = roleAnchor.exec(line)[1].split(":");
+      if (current.kind !== (actor === "ai" ? "task" : "user") || current.presentation?.actor) fail(number, "conflicting or duplicate role anchor");
+      current.presentation = { ...current.presentation, actor, action };
+    } else if (version2 && line === "[miku:display]") {
+      if (current.kind !== "user" || current.presentation?.display !== undefined) fail(number, "display requires a user step and may appear once");
+      current.presentation = { ...current.presentation, displayPending: true };
     } else if (/^#+.*\[[a-z]+ /.test(line)) {
       fail(number, "unsupported step heading");
     } else if (line.startsWith("呼出: ")) {
@@ -91,6 +106,20 @@ export function parseMarkdown(source) {
     }
   }
   if (fence || !root.ident || !root.children.length) fail(lines.length, "missing process steps or unclosed code fence");
+  function validatePresentation(node) {
+    const presentation = node.presentation;
+    if (presentation) {
+      if (presentation.displayPending) fail(node.line, "missing display fence");
+      if (presentation.actor && ((presentation.action === "approval") !== (node.contract?.approval === "required"))) fail(node.line, "role anchor conflicts with approval contract");
+      const subject = node.contract?.subject;
+      for (const match of (presentation.display ?? "").matchAll(/\{\{(.*?)\}\}/g)) {
+        if (!subject || match[1] !== subject) fail(node.line, "unknown display variable " + match[1]);
+      }
+      if (subject && presentation.display !== undefined && !presentation.display.includes("{{" + subject + "}}")) fail(node.line, "display must include approval subject");
+    }
+    node.children.forEach(validatePresentation);
+  }
+  validatePresentation(root);
   return root;
 }
 
@@ -104,6 +133,12 @@ export function validateModel(root, availableCalls = [], definitions = new Map()
       if (subject !== undefined) {
         const previous = owner.children[index - 1];
         if (child.kind !== "user" || child.contract.approval !== "required" || previous?.kind !== "task" || !Object.hasOwn(previous.contract?.outputs ?? {}, subject)) fail(child.line, "approval subject must reference the preceding task output");
+      }
+      for (const [output, reference] of Object.entries(child.contract?.same_as ?? {})) {
+        if (!Object.hasOwn(child.contract.outputs ?? {}, output)) fail(child.line, `same_as output ${output} is undeclared`);
+        const [source, field] = reference.split(".");
+        const sourceTypes = source === "inputs" ? owner.contract?.inputs : owner.children.slice(0, index).find(step => step.ident === source)?.contract?.outputs;
+        if (!sourceTypes || !Object.hasOwn(sourceTypes, field) || sourceTypes[field] !== child.contract.outputs[output]) fail(child.line, `invalid same_as reference ${reference}`);
       }
       if (child.kind === "subprocess") scope(child);
       if (child.kind === "call" && !targets.has(child.called)) fail(child.line, `missing call target ${child.called}`);

@@ -43,6 +43,14 @@ export async function compileBpmn(model, availableCalls = [], definitions = new 
     const nodes = new Map();
     for (const step of owner.children) {
       const node = create(types[step.kind], { id: step.ident, name: step.name });
+      if (step.presentation) {
+        const details = [
+          step.presentation.actor && `actor=${step.presentation.actor}`,
+          step.presentation.action && `action=${step.presentation.action}`,
+          step.presentation.display !== undefined && `display=${step.presentation.display}`
+        ].filter(Boolean).join("\n");
+        node.documentation = [create("Documentation", { text: details })];
+      }
       if (step.kind === "call") node.calledElement = step.called;
       if (step.kind === "subprocess") scope(node, step);
       nodes.set(step.ident, node);

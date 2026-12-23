@@ -15,7 +15,7 @@ When a choice or additional authorization is needed, wait for the decision befor
 ## Apply the requested scope
 
 - Use the Process definition's default execution scope when the user asks to run it. Apply any limits the user gives, and pass that scope to called Processes.
-- Continue through tasks assigned to the agent as their inputs and completion conditions are met. Pause when a User Task requires human input or an invoked workflow requires specific approval. Consecutive human operations may be guided together under the rules below. When an input or a result needed to continue is missing, identify the affected task and what it needs.
+- Continue through tasks assigned to the agent as their inputs and completion conditions are met. Perform those tasks from the available inputs and instructions; do not turn an agent task into a question asking the person to do the agent's work. Pause only when a User Task requires human input or an invoked workflow requires specific approval. Consecutive human operations may be guided together under the rules below. When an input or a result needed to continue is missing, identify the affected task and what it needs.
 
 ## Temporary work files
 
@@ -42,6 +42,8 @@ Enter an embedded Sub-Process at its own start event and follow its local Sequen
 - Keep the active caller chain, completed task outputs, current execution scope and guidance preference available across pauses. Keep track of what the person reported and what the agent independently verified. When pausing, report the outputs needed to resume and the next incomplete operation. Check the resulting state when a later task depends on it. A result check can establish that a handoff is ready while leaving the exact UI actions unknown.
 - When the Process definition permits a report from the person responsible for an operation as evidence of completion, accept an explicit report that identifies the relevant operation and outcome. Carry forward the source of that confirmation and the results of any independent checks still required by the definition. Ask only for evidence that is still needed.
 - Continue from the first incomplete operation or task. If an operation ran separately, match its verified result to the current Process inputs before using it. Proceed with the next agent task in scope when its required conditions are met.
+- If a managed CLI response is rejected as stale, read the current state with `next` before acting. When the same step and question are still pending and the person's reply has not been recorded, keep that reply and submit it once with the current response ID; do not ask the person the same question again. If the saved question changed, show the new question and wait for its answer. If the state shows the reply was already recorded, do not submit it again.
+- Treat a repeated `next` result for the same response ID and step as a state read, not a new user-facing prompt. Do not repeat a message that was already shown unless its wording or requested input changed. After a failed response, first compare the saved question and state before deciding what to show or ask.
 
 ## Report the result
 

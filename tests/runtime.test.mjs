@@ -222,6 +222,50 @@ test("new Markdown four structures agree in batch and step modes", async t => {
   }
 });
 
+test("same_as rejects mismatching process outputs without advancing", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const model = validateModel(parseMarkdown(await readFile("tests/markdown/basic/P90005-00000.md", "utf8")));
+  const dir = mkdtempSync(join(tmpdir(), "same-as-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {state:join(dir,"run.json"),inputs:JSON.stringify({label:"K7-7/blue"})};
+  let result = await runSteps("start",model,new Map(),options);
+  for (let i = 0; i < 3; i++) {
+    Object.assign(options,{step:result.next.key,revision:result.revision,reports:JSON.stringify([{key:result.next.key,outputs:{}}])});
+    result = await runSteps("report",model,new Map(),options);
+  }
+  Object.assign(options,{step:result.next.key,revision:result.revision,outputs:JSON.stringify({label:"K7-7/blue/封"})});
+  await assert.rejects(runSteps("complete",model,new Map(),options), /must match inputs.label/);
+  result = await runSteps("resume",model,new Map(),{state:options.state});
+  assert.equal(result.next.ident,"P90005-00000-task-04");
+});
+
+test("P90004 issues only the approved draft", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const model = validateModel(parseMarkdown(await readFile("tests/markdown/basic/P90004-00000.md", "utf8")));
+  const dir = mkdtempSync(join(tmpdir(), "approval-same-as-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {state:join(dir,"run.json"),inputs:JSON.stringify({order:"K7",count:3})};
+  let result = await runSteps("start",model,new Map(),options);
+  async function run(command, fields = {}) {
+    Object.assign(options,{step:result.next.key,revision:result.revision},fields);
+    result = await runSteps(command,model,new Map(),options);
+  }
+  await run("complete",{outputs:JSON.stringify({number:"K7-7"})});
+  await run("report",{reports:JSON.stringify([{key:result.next.key,outputs:{color:"blue"}}])});
+  await run("complete",{outputs:JSON.stringify({draft:"K7-7/blue"})});
+  await run("wait",{question:"K7-7/blue confirm?"});
+  await run("answer",{question:result.question.id,answer:"approve"});
+  await assert.rejects(run("complete",{outputs:JSON.stringify({label:"K7-7/green"})}), /must match P90004-00000-task-03.draft/);
+  result = await runSteps("resume",model,new Map(),{state:options.state});
+  assert.equal(result.next.ident,"P90004-00000-task-05");
+  await run("complete",{outputs:JSON.stringify({label:"K7-7/blue"})});
+  assert.equal(result.status,"complete");
+});
+
 test("process rejects missing or mistyped final output", async t => {
   const { runSteps } = await import("../src/runtime.mjs");
   const { parseMarkdown } = await import("../src/markdown.mjs");
@@ -351,7 +395,9 @@ test("managed CLI refuses a definition replacement after start without changing 
   const start = await runManaged(["start","P90006"], options);
   const child = join(root,"P90001-00001.md");
   const original = readFileSync(child,"utf8");
-  writeFileSync(child,original.replace("個数を2倍します。","個数を3倍します。"));
+  const changed = original.replace("入力された個数を2倍して返します。これは AI が行う計算です。利用者に計算を依頼しません。","入力された個数を3倍して返します。これは AI が行う計算です。利用者に計算を依頼しません。");
+  assert.notEqual(changed,original);
+  writeFileSync(child,changed);
   await assert.rejects(runManaged(["next",start.runId], {"run-dir":dir}),/definition or state version changed/);
   const record = JSON.parse(readFileSync(join(dir,start.runId+".json"),"utf8"));
   assert.equal(record.events.length,0);
@@ -453,10 +499,14 @@ test("managed CLI resumes P90006 across invocations and returns the final parent
   assert.equal(result.next.ident,"P90004-00000-task-02");
   await respond("青");
   assert.equal(result.next.ident,"P90004-00000-task-03");
+  assert.equal(result.action,"compute");
+  assert.equal(result.waitForHuman,false);
+  assert.equal(result.display,null);
   assert.equal(result.results[result.next.key.replace("task-03","task-02")].color,"blue");
   await respond("F2-19/blue");
   assert.equal(result.next.ident,"P90004-00000-task-04");
   assert.match(result.question.text,/F2-19\/blue/);
+  assert.equal(result.display,"[miku-bpmn] 印字案は F2-19/blue です。\nこの内容で確定してよいですか？");
   await respond("approve");
   assert.equal(result.next.ident,"P90004-00000-task-05");
   await respond("F2-19/blue");
