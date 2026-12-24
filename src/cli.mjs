@@ -11,9 +11,13 @@ import { parseMarkdown, validateModel } from "./markdown.mjs";
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, "human-review": {type:"boolean"}, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
+    options: { help: {type:"boolean", short:"h"}, bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, "human-review": {type:"boolean"}, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
   });
   const [command, file] = positionals;
+  if (values.help || command === "help") {
+    console.log(`miku-bpmn CLI\n\nCommands:\n  check|inspect|compile|validate <FILE>\n  zip-inspect <FILE> [--archive-id SHA256]\n  run start <PROCESS> --definition-root DIR --inputs JSON [--guidance step|batch] [--run-dir DIR]\n  run next <RUN_ID> [--run-dir DIR]\n  run respond <RUN_ID> <RESPONSE_ID> --value VALUE [--run-dir DIR]\n\nRepeat --run-dir on every command when start used it. After an error, run next with the same state location before retrying.`);
+    process.exit(0);
+  }
   if (values.bpmn !== undefined && command !== "check") throw new Error("--bpmn requires check");
   if (command === "run") {
     console.log(JSON.stringify(await runManaged(positionals.slice(1), values)));
