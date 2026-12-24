@@ -355,6 +355,14 @@ test("CLI JSON error exposes retry state for a rejected managed AI output", t =>
   };
   respond(JSON.stringify({done:3}));
   const responseId = state.responseId;
+  const stateFile = join(dir, state.runId + ".json");
+  const beforeInvalidOption = readFileSync(stateFile, "utf8");
+  assert.throws(() => run("respond", state.runId, responseId, "--outputs", JSON.stringify({label:"K7-7/blue"})), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /run respond uses --value/);
+    return true;
+  });
+  assert.equal(readFileSync(stateFile, "utf8"), beforeInvalidOption);
   assert.throws(() => run("respond", state.runId, responseId, "--value", "K7-7/blue/封", "--json"), error => {
     assert.equal(error.status, 1);
     const details = JSON.parse(error.stderr.trim());
@@ -600,6 +608,11 @@ test("managed CLI rejects stale response IDs without advancing state", async t =
   await assert.rejects(runManaged(["respond",result.runId,"old-token"], {...options,guidance:undefined,value:"F2-19"}),/stale or invalid response ID/);
   const stateFile = join(dir,result.runId+".json");
   const before = readFileSync(stateFile,"utf8");
+  await assert.rejects(
+    runManaged(["respond", result.runId, result.responseId], {"run-dir":dir, outputs:'{"number":"F2-19"}'}),
+    /run respond uses --value/
+  );
+  assert.equal(readFileSync(stateFile,"utf8"), before);
   const lock = stateFile+".lock";
   writeFileSync(lock,"simulated concurrent writer");
   await assert.rejects(runManaged(["respond",result.runId,result.responseId], {...options,guidance:undefined,value:"F2-19"}),/EEXIST/);
