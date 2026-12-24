@@ -78,6 +78,9 @@ export async function runManaged(args, options) {
   const start = operation === "start";
   if (!["start", "next", "respond"].includes(operation) || !target ||
       args.length !== (operation === "respond" ? 3 : 2)) throw new Error("usage: run start PROCESS | run next RUN_ID | run respond RUN_ID RESPONSE_ID");
+  if (operation === "respond" && options.outputs !== undefined) {
+    throw new Error("run respond uses --value, not --outputs");
+  }
   await mkdir(directory, { recursive: true });
   const run = start ? randomUUID() : target;
   if (!/^[0-9a-f-]{36}$/.test(run)) throw new Error("invalid run ID");
