@@ -81,6 +81,10 @@ For Markdown processes, use the managed CLI to resolve nested definitions automa
 
 Use the same working directory or the same explicit --run-dir on each invocation. The engine returns runId and responseId. Use the latest responseId for the actual response; do not retry an outdated ID against another step. Read next after an error. For task outputs use a scalar for one output or a JSON object for multiple outputs ({} for none). For ordinary human reports use the actual value or done for one completed operation; use '{"done":3}' only after the person confirms three consecutive listed operations in batch mode. For approval display the saved question and use approve, revise or cancel from the person's actual reply. Continue ready agent steps automatically. External effect steps require the original explicit begin and reconcile commands; managed respond refuses them.
 
+At each step, repeat `--run-dir` if start used it; it is not remembered by run ID. Otherwise every command must use the same working directory so the default state directory resolves to the same file. Before retrying after an error, run `run next RUN_ID` with the same state location and confirm the response ID is still pending. Do not create a second run to recover a missing state file.
+
+For bundled definitions, point `--definition-root` at the directory containing the process files named by their full IDs, such as `P90006-00000.md`. Do not copy or rename definitions to guessed names. The runtime follows declared calls and loads only reachable definitions. If a definition is in a different location, use an explicit `--definition PROCESS_ID=relative/path.md` mapping.
+
 
 ### Retry a rejected AI output
 
