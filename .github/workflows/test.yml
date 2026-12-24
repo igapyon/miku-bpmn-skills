@@ -1,0 +1,56 @@
+name: Test miku-bpmn skills
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build CLI
+        run: npm run build:cli
+
+      - name: Build distributable ZIP
+        run: npm run build:bundle:zip
+
+      - name: Verify distributable ZIP
+        shell: bash
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          archive="bundle/igapyon-miku-bpmn-skills-$version.zip"
+          test -s "$archive"
+          extracted="$(mktemp -d)"
+          trap 'rm -rf "$extracted"' EXIT
+          unzip -q "$archive" -d "$extracted"
+          diff -qr --exclude=miku-bpmn.mjs skills/igapyon-miku-bpmn "$extracted/skills/igapyon-miku-bpmn"
+          test -s "$extracted/skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs"
+          for file in README.md LICENSE TODO.md package.json docs/miku-soft-reference.md; do
+            cmp "$file" "$extracted/$file"
+          done

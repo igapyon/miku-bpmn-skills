@@ -86,10 +86,15 @@ Use the same working directory or the same explicit --run-dir on each invocation
 
 Use `run respond ... --json` to receive a JSON error on stderr when task
 output validation fails. The error contains `code: output_validation`,
-`step`, `retryable` and `message`. Read `run next` to confirm that the
-same response ID is still pending. If the error is retryable and the
-recorded inputs and results explain how to correct it, retry that AI step
-up to twice during the current attempt to continue the run. Keep earlier
-accepted work and decisions. If correction is unclear or the limit is
-reached, report the unresolved condition. Ask the person to correct their
-own input. Reconcile external effects before attempting further operations.
+`step`, `retryable`, `attempts`, `retryLimit` and `message`. Read `run next`
+to confirm that the same response ID is still pending. Its
+`validationRetries`, `validationRetryLimit` and `lastValidationError` fields
+preserve the retry state and latest reason across invocations. An initial
+rejection counts as one; the same AI step may receive at most two corrected
+submissions across resumptions. Keep earlier accepted work and decisions.
+If correction is unclear, report the unresolved condition instead of
+guessing. After three rejected outputs, the `respond` and legacy `complete`
+paths are blocked. Ask the person to review and supply or approve the exact
+value, then use `--human-review`; output validation still applies, and the
+accepted event records the review attestation. The flag does not authenticate
+the caller. Reconcile external effects before attempting further operations.

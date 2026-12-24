@@ -7,6 +7,29 @@ function requireState(ok, reason) {
   if (!ok) throw new Error(reason);
 }
 
+function outputValidationError(error, step) {
+  error.step = step?.key;
+  error.code = "output_validation";
+  error.retryable = step?.kind === "task" && !step.contract?.effect && !step.contract?.verify;
+  return error;
+}
+
+const MAX_OUTPUT_CORRECTIONS = 2;
+
+function requireRetryAllowed(record, responseId, step, humanReview) {
+  const priorRejections = record.outputRejections?.[responseId] ?? 0;
+  requireState(!humanReview || priorRejections >= MAX_OUTPUT_CORRECTIONS + 1, "human review override requires an exhausted correction limit");
+  if (priorRejections >= MAX_OUTPUT_CORRECTIONS + 1 && !humanReview) {
+    const error = new Error("output correction limit reached; human review is required");
+    error.code = "validation_retry_limit";
+    error.step = step.key;
+    error.retryable = false;
+    error.attempts = priorRejections;
+    error.retryLimit = MAX_OUTPUT_CORRECTIONS;
+    throw error;
+  }
+}
+
 function expand(owner, definitions, inputs, path = [], ancestors = [], context = null) {
   requireState(!ancestors.includes(owner), "recursive call");
   if (!context) {
@@ -142,10 +165,7 @@ function apply(state, steps, event) {
         returned = mapped;
       }
     } catch (error) {
-      error.step = current.key;
-      error.code = "output_validation";
-      error.retryable = current.kind === "task" && !current.contract?.effect && !current.contract?.verify;
-      throw error;
+      throw outputValidationError(error, current);
     }
     state.index++;
   }
@@ -157,11 +177,14 @@ export async function runSteps(command, model, definitions, options) {
   const file = options.state;
   const signature = createHash("sha256").update(JSON.stringify([model, ...definitions])).digest("hex");
   const lock = file + ".lock";
+  let record;
+  let initialEventCount;
   await writeFile(lock, String(process.pid), { flag: "wx", mode: 0o600 });
   try {
     const start = command === "start";
-    const record = start ? { version: 1, run: options.runId ?? randomUUID(), managed: options.managed, signature, endpoint: options.endpoint ?? model.contract?.endpoint, inputs: JSON.parse(options.inputs ?? "{}"), events: [] }
+    record = start ? { version: 1, run: options.runId ?? randomUUID(), managed: options.managed, signature, endpoint: options.endpoint ?? model.contract?.endpoint, inputs: JSON.parse(options.inputs ?? "{}"), events: [] }
       : JSON.parse(await readFile(file, "utf8"));
+    initialEventCount = record.events.length;
     requireState(record.version === 1 && record.signature === signature, "definition or state version changed");
     if (!start && options.managed) {
       requireState(!record.managed?.files ||
@@ -188,6 +211,7 @@ export async function runSteps(command, model, definitions, options) {
     if (command === "respond") {
       const step = steps[state.index];
       requireState(step && !state.cancelled && options.response === tokenFor(step), "stale or invalid response ID");
+      requireRetryAllowed(record, options.response, step, options["human-review"]);
       requireState(step.contract?.effect !== "external", "external effect requires explicit begin and reconciliation");
       options.revision = record.run + "/" + record.events.length;
       options.step = step.key;
@@ -227,9 +251,17 @@ export async function runSteps(command, model, definitions, options) {
         }
       }
     }
+    if (command === "complete") {
+      const step = steps[state.index];
+      requireState(step && !state.cancelled, "unexpected step");
+      requireState(options.revision === record.run + "/" + record.events.length, "stale revision");
+      requireState(options.step === step.key, "unexpected step");
+      requireRetryAllowed(record, tokenFor(step), step, options["human-review"]);
+    }
     if (!start && !["resume", "next"].includes(command)) {
       requireState(options.revision === record.run + "/" + record.events.length, "stale revision");
       const event = { action: command, key: options.step };
+      if (options["human-review"]) event.humanReviewed = true;
       if (command === "wait") Object.assign(event, { text: options.question, id: randomUUID() });
       if (command === "answer") Object.assign(event, { id: options.question, answer: options.answer });
       if (command === "complete") Object.assign(event, { outputs: JSON.parse(options.outputs), id: options.effect });
@@ -269,7 +301,11 @@ export async function runSteps(command, model, definitions, options) {
       const lastStep = steps.at(-1);
       const finalMapping = lastStep?.returnMappings?.at(-1);
       outputs = state.results[finalMapping?.key ?? lastStep?.key] ?? {};
-      validateResult(model.contract, outputs, record.inputs, [], state.results);
+      try {
+        validateResult(model.contract, outputs, record.inputs, [], state.results);
+      } catch (error) {
+        throw outputValidationError(error, lastStep);
+      }
     }
     const last = state.events.at(-1);
     const previous = steps.find(step => step.key === last?.key);
@@ -305,10 +341,37 @@ export async function runSteps(command, model, definitions, options) {
       ? conditionalText ?? current.presentation?.display?.replace(/\{\{(.*?)\}\}/g, (_, key) => String(state.question?.subject?.[key])) ?? state.question?.text ?? current.name
       : null;
     const display = displayText ? "[miku-bpmn] " + displayText.replace(/^(?:\[miku-bpmn\]\s*)+/, "") : null;
-    return { ...(managed ? {actor, action, waitForHuman: actor === "human", instruction: actor === "ai" ? current.body.join("\n").trim() : null, display} : {}),
+    const validationRetries = managed && current ? record.outputRejections?.[tokenFor(current)] ?? 0 : undefined;
+    return { ...(managed ? {actor, action, waitForHuman: actor === "human", instruction: actor === "ai" ? current.body.join("\n").trim() : null, display,
+        ...(actor === "ai" ? {validationRetries, validationRetryLimit:MAX_OUTPUT_CORRECTIONS,
+          lastValidationError: record.outputRejectionDetails?.[tokenFor(current)] ?? null} : {})} : {}),
       ...(managed && current ? {responseId: tokenFor(current), expected: current.contract?.outputs ?? {}} : {}), guidance: record.guidance ?? "step", operations, revision: record.run + "/" + record.events.length, status: state.cancelled ? "cancelled" : !current ? "complete" : state.effect && !state.effect.evidence ? "reconcile" : state.question ? "waiting" : "ready",
       effect: state.effect ?? null,
       outputs, next: current ?? null, question: state.question, results: state.results, summary: summary ?? null };
+  } catch (error) {
+    if (error.code === "output_validation" && error.retryable && record?.managed && initialEventCount !== undefined) {
+      record.events.length = initialEventCount;
+      const rejectedResponse = createHash("sha256").update(JSON.stringify([record.run + "/" + initialEventCount, error.step])).digest("hex");
+      record.outputRejections ??= {};
+      const attempts = (record.outputRejections[rejectedResponse] ?? 0) + 1;
+      record.outputRejections[rejectedResponse] = attempts;
+      error.attempts = attempts;
+      error.retryLimit = MAX_OUTPUT_CORRECTIONS;
+      error.retryable = attempts <= MAX_OUTPUT_CORRECTIONS;
+      record.outputRejectionDetails ??= {};
+      record.outputRejectionDetails[rejectedResponse] = {
+        code: error.code, step: error.step, message: error.message, attempts,
+        retryLimit: MAX_OUTPUT_CORRECTIONS, retryable: error.retryable
+      };
+      const temp = file + "." + randomUUID();
+      try {
+        await writeFile(temp, JSON.stringify(record), { flag: "wx", mode: 0o600 });
+        await rename(temp, file);
+      } finally {
+        await unlink(temp).catch(tempError => { if (tempError.code !== "ENOENT") throw tempError; });
+      }
+    }
+    throw error;
   } finally {
     await unlink(lock);
   }
