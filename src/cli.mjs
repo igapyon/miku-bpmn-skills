@@ -11,7 +11,7 @@ import { parseMarkdown, validateModel } from "./markdown.mjs";
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
+    options: { bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, "human-review": {type:"boolean"}, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
   });
   const [command, file] = positionals;
   if (values.bpmn !== undefined && command !== "check") throw new Error("--bpmn requires check");
@@ -80,8 +80,8 @@ try {
   }
   }
 } catch (error) {
-  if (process.argv.includes("--json") && error.code === "output_validation") {
-    console.error(JSON.stringify({code:error.code, step:error.step, retryable:error.retryable, message:error.message}));
+  if (process.argv.includes("--json") && ["output_validation", "validation_retry_limit"].includes(error.code)) {
+    console.error(JSON.stringify({code:error.code, step:error.step, retryable:error.retryable, attempts:error.attempts, retryLimit:error.retryLimit, message:error.message}));
   } else {
     console.error(`[miku-bpmn] ${error.message}`);
   }

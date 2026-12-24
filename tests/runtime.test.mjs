@@ -241,6 +241,245 @@ test("same_as rejects mismatching process outputs without advancing", async t =>
   assert.equal(result.next.ident,"P90005-00000-task-04");
 });
 
+test("called Process same_as rejects its return before the parent receives it", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const child = parseMarkdown(await readFile("tests/markdown/basic/P90005-00000.md", "utf8"));
+  const parent = parseMarkdown(`<!-- miku-bpmn: markdown-v2 -->
+# Caller [miku:bpmn:process:P90020-00000]
+\`\`\`miku
+inputs: {label: string}
+outputs: {label: string}
+\`\`\`
+## Put parcel [miku:bpmn:callActivity:P90020-00000-task-01]
+\`\`\`miku
+call: P90005-00000
+bindings: {label: "{{inputs.label}}"}
+outputs: {label: string}
+returns: {label: label}
+\`\`\`
+`);
+  const definitions = new Map([[child.ident, child]]);
+  validateModel(child, [], definitions);
+  validateModel(parent, [], definitions);
+  const dir = mkdtempSync(join(tmpdir(), "same-as-child-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {state:join(dir,"run.json"),inputs:JSON.stringify({label:"K7-7/blue"})};
+  let result = await runSteps("start",parent,definitions,options);
+  for (let index = 0; index < 3; index++) {
+    Object.assign(options,{step:result.next.key,revision:result.revision,reports:JSON.stringify([{key:result.next.key,outputs:{}}])});
+    result = await runSteps("report",parent,definitions,options);
+  }
+  const pendingKey = result.next.key;
+  const pendingRevision = result.revision;
+  Object.assign(options,{step:pendingKey,revision:pendingRevision,outputs:JSON.stringify({label:"K7-7/blue/受取箱"})});
+  await assert.rejects(runSteps("complete",parent,definitions,options), error =>
+    error.code === "output_validation" && error.retryable && /must match inputs.label/.test(error.message));
+  result = await runSteps("resume",parent,definitions,{state:options.state});
+  assert.equal(result.next.key,pendingKey);
+  assert.equal(result.revision,pendingRevision);
+  assert.equal(result.results["P90020-00000-task-01"],undefined);
+  Object.assign(options,{step:pendingKey,revision:pendingRevision,outputs:JSON.stringify({label:"K7-7/blue"})});
+  result = await runSteps("complete",parent,definitions,options);
+  assert.equal(result.status,"complete");
+  assert.deepEqual(result.outputs,{label:"K7-7/blue"});
+});
+
+test("repeated calls validate same_as against each call's own input", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const child = parseMarkdown(await readFile("tests/markdown/basic/P90005-00000.md", "utf8"));
+  const parent = parseMarkdown(`<!-- miku-bpmn: markdown-v2 -->
+# Two parcels [miku:bpmn:process:P90021-00000]
+\`\`\`miku
+inputs: {first: string, second: string}
+outputs: {second: string}
+\`\`\`
+## First parcel [miku:bpmn:callActivity:P90021-00000-task-01]
+\`\`\`miku
+call: P90005-00000
+bindings: {label: "{{inputs.first}}"}
+outputs: {first: string}
+returns: {first: label}
+\`\`\`
+## Second parcel [miku:bpmn:callActivity:P90021-00000-task-02]
+\`\`\`miku
+call: P90005-00000
+bindings: {label: "{{inputs.second}}"}
+outputs: {second: string}
+returns: {second: label}
+\`\`\`
+`);
+  const definitions = new Map([[child.ident, child]]);
+  validateModel(child, [], definitions);
+  validateModel(parent, [], definitions);
+  const dir = mkdtempSync(join(tmpdir(), "same-as-repeated-call-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {state:join(dir,"run.json"),inputs:JSON.stringify({first:"A1/blue",second:"B2/blue"}),guidance:"batch"};
+  let result = await runSteps("start",parent,definitions,options);
+  const reportThree = async () => {
+    const reports = result.operations.map(({key}) => ({key,outputs:{}}));
+    result = await runSteps("report",parent,definitions,{...options,step:result.next.key,revision:result.revision,reports:JSON.stringify(reports)});
+  };
+  const complete = async label => {
+    result = await runSteps("complete",parent,definitions,{...options,step:result.next.key,revision:result.revision,outputs:JSON.stringify({label})});
+  };
+  await reportThree();
+  await complete("A1/blue");
+  assert.equal(result.next.key,"P90021-00000-task-02/P90005-00000-task-01");
+  await reportThree();
+  const secondKey = result.next.key;
+  const secondRevision = result.revision;
+  await assert.rejects(complete("A1/blue"), error =>
+    error.code === "output_validation" && error.retryable && /must match inputs.label/.test(error.message));
+  result = await runSteps("resume",parent,definitions,{state:options.state});
+  assert.equal(result.next.key,secondKey);
+  assert.equal(result.revision,secondRevision);
+  assert.deepEqual(result.next.inputs,{label:"B2/blue"});
+  await complete("B2/blue");
+  assert.equal(result.status,"complete");
+  assert.deepEqual(result.outputs,{second:"B2/blue"});
+});
+
+test("CLI JSON error exposes retry state for a rejected managed AI output", t => {
+  const dir = mkdtempSync(join(tmpdir(), "same-as-cli-json-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const cli = process.env.MIKU_CLI ?? "src/cli.mjs";
+  const run = (...args) => execFileSync(process.execPath, [cli, "run", ...args, "--run-dir", dir], {encoding:"utf8"});
+  let state = JSON.parse(run("start", "P90005", "--definition-root", "tests/markdown/basic", "--inputs", JSON.stringify({label:"K7-7/blue"}), "--guidance", "batch"));
+  const respond = value => {
+    const output = run("respond", state.runId, state.responseId, "--value", value);
+    state = JSON.parse(output);
+  };
+  respond(JSON.stringify({done:3}));
+  const responseId = state.responseId;
+  assert.throws(() => run("respond", state.runId, responseId, "--value", "K7-7/blue/封", "--json"), error => {
+    assert.equal(error.status, 1);
+    const details = JSON.parse(error.stderr.trim());
+    assert.equal(details.code, "output_validation");
+    assert.equal(details.step, "P90005-00000-task-04");
+    assert.equal(details.retryable, true);
+    assert.match(details.message, /must match inputs.label/);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.responseId, responseId);
+  assert.deepEqual(state.next.inputs, {label:"K7-7/blue"});
+  respond("K7-7/blue");
+  assert.deepEqual(state.outputs, {label:"K7-7/blue"});
+});
+
+test("CLI JSON reports task output type errors and preserves the approved response", t => {
+  const dir = mkdtempSync(join(tmpdir(), "same-as-cli-type-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const cli = process.env.MIKU_CLI ?? "src/cli.mjs";
+  const run = (...args) => execFileSync(process.execPath, [cli, "run", ...args, "--run-dir", dir], {encoding:"utf8"});
+  let state = JSON.parse(run("start", "P90004", "--definition-root", "tests/markdown/basic", "--inputs", JSON.stringify({label:"M4-2"})));
+  const respond = value => {
+    state = JSON.parse(run("respond", state.runId, state.responseId, "--value", value));
+  };
+  respond("M4-2");
+  respond("blue");
+  respond("M4-2/blue");
+  respond("approve");
+  const responseId = state.responseId;
+  assert.throws(() => run("respond", state.runId, responseId, "--value", JSON.stringify({label:42}), "--json"), error => {
+    assert.equal(error.status, 1);
+    const details = JSON.parse(error.stderr.trim());
+    assert.equal(details.code, "output_validation");
+    assert.equal(details.step, "P90004-00000-task-05");
+    assert.equal(details.retryable, true);
+    assert.match(details.message, /invalid output label/);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.responseId, responseId);
+  assert.equal(state.results["P90004-00000-task-03"].draft, "M4-2/blue");
+  assert.match(state.lastValidationError.message, /invalid output label/);
+  respond(JSON.stringify({label:"M4-2/blue"}));
+  assert.equal(state.status, "complete");
+  assert.deepEqual(state.outputs, {label:"M4-2/blue"});
+});
+
+test("managed CLI persists the correction limit across invocations", t => {
+  const dir = mkdtempSync(join(tmpdir(), "same-as-cli-retry-limit-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const cli = process.env.MIKU_CLI ?? "src/cli.mjs";
+  const run = (...args) => execFileSync(process.execPath, [cli, "run", ...args, "--run-dir", dir], {encoding:"utf8"});
+  let state = JSON.parse(run("start", "P90005", "--definition-root", "tests/markdown/basic", "--inputs", JSON.stringify({label:"K7-7/blue"}), "--guidance", "batch"));
+  const respond = value => { state = JSON.parse(run("respond", state.runId, state.responseId, "--value", value)); };
+  respond(JSON.stringify({done:3}));
+  const reject = value => {
+    const responseId = state.responseId;
+    const eventCount = JSON.parse(readFileSync(join(dir, state.runId + ".json"), "utf8")).events.length;
+    assert.throws(() => run("respond", state.runId, responseId, "--value", value, "--json"), error => {
+      assert.equal(error.status, 1);
+      const details = JSON.parse(error.stderr.trim());
+      assert.equal(details.code, "output_validation");
+      return true;
+    });
+    state = JSON.parse(run("next", state.runId));
+    assert.equal(state.responseId, responseId);
+    assert.equal(JSON.parse(readFileSync(join(dir, state.runId + ".json"), "utf8")).events.length, eventCount);
+    assert.equal(state.lastValidationError.attempts, state.validationRetries);
+    assert.equal(state.lastValidationError.step, "P90005-00000-task-04");
+    assert.match(state.lastValidationError.message, /must match inputs.label/);
+    return state.validationRetries;
+  };
+  assert.equal(reject("K7-7/blue/封"), 1);
+  const beforeEarlyReview = state.responseId;
+  assert.throws(() => run("respond", state.runId, state.responseId, "--value", "K7-7/blue", "--human-review"), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /exhausted correction limit/);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.responseId, beforeEarlyReview);
+  assert.equal(state.validationRetries, 1);
+  const beforeLegacyResponseId = state.responseId;
+  const beforeLegacyReject = JSON.parse(readFileSync(join(dir, state.runId + ".json"), "utf8")).events.length;
+  assert.throws(() => execFileSync(process.execPath, [cli, "complete", "tests/markdown/basic/P90005-00000.md", "--steps", "--state", join(dir, state.runId + ".json"), "--step", state.next.key, "--revision", state.revision, "--outputs", JSON.stringify({label:"K7-7/blue/受取箱"}), "--json"], {encoding:"utf8"}), error => {
+    const details = JSON.parse(error.stderr.trim());
+    assert.equal(details.code, "output_validation");
+    assert.equal(details.attempts, 2);
+    assert.equal(details.retryable, true);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.validationRetries, 2);
+  assert.equal(state.responseId, beforeLegacyResponseId);
+  assert.equal(JSON.parse(readFileSync(join(dir, state.runId + ".json"), "utf8")).events.length, beforeLegacyReject);
+  assert.equal(reject("K7-7/red"), 3);
+  const blockedResponseId = state.responseId;
+  assert.throws(() => run("respond", state.runId, state.responseId, "--value", "K7-7/blue", "--json"), error => {
+    const details = JSON.parse(error.stderr.trim());
+    assert.equal(details.code, "validation_retry_limit");
+    assert.equal(details.retryable, false);
+    assert.equal(details.attempts, 3);
+    assert.equal(details.retryLimit, 2);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.validationRetries, 3);
+  assert.equal(state.responseId, blockedResponseId);
+  assert.throws(() => execFileSync(process.execPath, [cli, "complete", "tests/markdown/basic/P90005-00000.md", "--steps", "--state", join(dir, state.runId + ".json"), "--step", state.next.key, "--revision", state.revision, "--outputs", JSON.stringify({label:"K7-7/blue"}), "--json"], {encoding:"utf8"}), error => {
+    const details = JSON.parse(error.stderr.trim());
+    assert.equal(details.code, "validation_retry_limit");
+    assert.equal(details.retryable, false);
+    return true;
+  });
+  state = JSON.parse(run("next", state.runId));
+  assert.equal(state.validationRetries, 3);
+  assert.equal(state.responseId, blockedResponseId);
+  state = JSON.parse(run("respond", state.runId, state.responseId, "--value", "K7-7/blue", "--human-review"));
+  assert.equal(state.status, "complete");
+  assert.deepEqual(state.outputs, {label:"K7-7/blue"});
+  const saved = JSON.parse(readFileSync(join(dir, state.runId + ".json"), "utf8"));
+  assert.equal(saved.events.at(-1).humanReviewed, true);
+});
+
 test("P90004 issues only the approved draft", async t => {
   const { runSteps } = await import("../src/runtime.mjs");
   const { parseMarkdown, validateModel } = await import("../src/markdown.mjs");
