@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00006-00004"
+                  targetNamespace="https://example.org/miku-bpmn/P00006/P00006-00004">
+  <bpmn:process id="P00006-00004" name="Agent Skill の手順と完了条件をレビューする" isExecutable="false">
+    <bpmn:startEvent id="P00006-00004-start" name="対象と観点を受け取った"/>
+    <bpmn:task id="P00006-00004-inspect" name="Agent Skill の手順と完了条件をレビューする"/>
+    <bpmn:task id="P00006-00004-report" name="根拠と指摘を返す"/>
+    <bpmn:endEvent id="P00006-00004-end" name="観点別の結果を提示した"/>
+    <bpmn:sequenceFlow id="P00006-00004-flow-01" sourceRef="P00006-00004-start" targetRef="P00006-00004-inspect"/>
+    <bpmn:sequenceFlow id="P00006-00004-flow-02" sourceRef="P00006-00004-inspect" targetRef="P00006-00004-report"/>
+    <bpmn:sequenceFlow id="P00006-00004-flow-03" sourceRef="P00006-00004-report" targetRef="P00006-00004-end"/>
+  </bpmn:process>
+</bpmn:definitions>

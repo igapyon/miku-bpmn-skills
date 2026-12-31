@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:release="https://example.org/miku-bpmn/P00002/P00002-00000"
+                  id="Definitions_P00201-00000"
+                  targetNamespace="https://example.org/miku-bpmn/P00201/P00201-00000">
+  <bpmn:import namespace="https://example.org/miku-bpmn/P00002/P00002-00000" location="../P00002/P00002-00000.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL"/>
+  <bpmn:process id="P00201-00000" name="同梱外部 Agent Skills を確認し、更新があれば取り込んでリリースする" isExecutable="false">
+    <bpmn:startEvent id="P00201-00000-start" name="同梱外部 Agent Skills の確認を依頼"/>
+    <bpmn:task id="P00201-00000-task-01" name="同梱対象の固定コミットを上流と照合する"/>
+    <bpmn:exclusiveGateway id="P00201-00000-gateway-01" name="更新確認の結果" gatewayDirection="Diverging"/>
+    <bpmn:task id="P00201-00000-task-02" name="更新を取り込み配布 ZIP を検査する"/>
+    <bpmn:callActivity id="P00201-00000-call-00002" name="版数付きの変更をリリースし次のブランチを開始する" calledElement="release:P00002-00000"/>
+    <bpmn:endEvent id="P00201-00000-end-no-update" name="更新なし"/>
+    <bpmn:endEvent id="P00201-00000-end-inconclusive" name="更新判定を保留"/>
+    <bpmn:endEvent id="P00201-00000-end-released" name="更新をリリースして次の作業ブランチを確認"/>
+    <bpmn:sequenceFlow id="P00201-00000-flow-01" sourceRef="P00201-00000-start" targetRef="P00201-00000-task-01"/>
+    <bpmn:sequenceFlow id="P00201-00000-flow-02" sourceRef="P00201-00000-task-01" targetRef="P00201-00000-gateway-01"/>
+    <bpmn:sequenceFlow id="P00201-00000-flow-03" name="確認完了・更新なし" sourceRef="P00201-00000-gateway-01" targetRef="P00201-00000-end-no-update">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00201-00000-task-01.result == "no-update"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00201-00000-flow-04" name="確認完了・更新あり" sourceRef="P00201-00000-gateway-01" targetRef="P00201-00000-task-02">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00201-00000-task-01.result == "updates-found"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00201-00000-flow-05" name="確認が不完全または入力に変更" sourceRef="P00201-00000-gateway-01" targetRef="P00201-00000-end-inconclusive">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00201-00000-task-01.result == "inconclusive"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00201-00000-flow-06" sourceRef="P00201-00000-task-02" targetRef="P00201-00000-call-00002"/>
+    <bpmn:sequenceFlow id="P00201-00000-flow-07" sourceRef="P00201-00000-call-00002" targetRef="P00201-00000-end-released"/>
+  </bpmn:process>
+</bpmn:definitions>

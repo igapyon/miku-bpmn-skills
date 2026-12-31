@@ -1,0 +1,51 @@
+%% Generated from BPMN
+%% miku:anchor P00007-00000
+flowchart TD
+%% miku:anchor P00007-00000-start
+    n0(("リリースの依頼を受けた"))
+%% miku:anchor P00007-00000-prepare
+    n1["対象版の変更を検証してコミットする"]
+%% miku:anchor P00007-00000-pr
+    n2["作業ブランチを push し、PR を用意する"]
+%% miku:anchor P00007-00000-merge
+    n3["PR をレビューしてマージする"]
+%% miku:anchor P00007-00000-target
+    n4["マージ結果とタグの参照先を確定する"]
+%% miku:anchor P00007-00000-route
+    n5{"公開に人の操作が必要か"}
+%% miku:anchor P00007-00000-manual
+    n6["割り当てられたタグ作成・公開操作を行う"]
+%% miku:anchor P00007-00000-publish
+    n7["既定の公開手順を進める"]
+%% miku:anchor P00007-00000-join
+    n8{"P00007-00000-join"}
+%% miku:anchor P00007-00000-verify
+    n9["タグと公開結果をリリースコミットに照合する"]
+%% miku:anchor P00007-00000-next
+    n10["マージ先を取得し次の作業ブランチに切り替える"]
+%% miku:anchor P00007-00000-end
+    n11(("公開と次の作業ブランチを確認した"))
+%% miku:anchor P00007-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00007-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00007-00000-flow-03
+    n2 --> n3
+%% miku:anchor P00007-00000-flow-04
+    n3 --> n4
+%% miku:anchor P00007-00000-flow-05
+    n4 --> n5
+%% miku:anchor P00007-00000-flow-06
+    n5 -->|"人に割り当てられた公開操作が残っている"| n6
+%% miku:anchor P00007-00000-flow-07
+    n5 -->|"人に割り当てられた公開操作が残っていない"| n7
+%% miku:anchor P00007-00000-flow-08
+    n6 --> n8
+%% miku:anchor P00007-00000-flow-09
+    n7 --> n8
+%% miku:anchor P00007-00000-flow-10
+    n8 --> n9
+%% miku:anchor P00007-00000-flow-11
+    n9 --> n10
+%% miku:anchor P00007-00000-flow-12
+    n10 --> n11

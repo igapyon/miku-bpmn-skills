@@ -1,0 +1,37 @@
+%% Generated from BPMN
+%% miku:anchor P00002-00004
+flowchart TD
+%% miku:anchor P00002-00004-start
+    n0(("開始"))
+%% miku:anchor P00002-00004-gateway-01
+    n1{"依頼された手動公開の操作が残っているか"}
+%% miku:anchor P00002-00004-task-01
+    n2["Release draft を作り tag を指定する"]
+%% miku:anchor P00002-00004-task-02
+    n3["Release を Publish する"]
+%% miku:anchor P00002-00004-task-03
+    n4["タグの参照先を照合し Release の状態を記録する"]
+%% miku:anchor P00002-00004-gateway-02
+    n5{"Release の状態が読めず、追加確認が必要か"}
+%% miku:anchor P00002-00004-task-04
+    n6["Release の公開状態を一度回答する"]
+%% miku:anchor P00002-00004-end
+    n7(("タグと Release の確認結果を返す"))
+%% miku:anchor P00002-00004-flow-01
+    n0 --> n1
+%% miku:anchor P00002-00004-flow-02
+    n2 --> n3
+%% miku:anchor P00002-00004-flow-03
+    n3 --> n4
+%% miku:anchor P00002-00004-flow-05
+    n4 --> n5
+%% miku:anchor P00002-00004-flow-06
+    n1 -->|"依頼された手動公開の操作が残っている"| n2
+%% miku:anchor P00002-00004-flow-07
+    n1 -->|"タグと Release の状態確認へ進む"| n4
+%% miku:anchor P00002-00004-flow-08
+    n5 -->|"API または明示された報告で判定できる、もしくは未確認結果を記録する"| n7
+%% miku:anchor P00002-00004-flow-09
+    n5 -->|"API で読めず、報告がタグ作成のみ"| n6
+%% miku:anchor P00002-00004-flow-10
+    n6 -->|"人の回答を確認結果として返す"| n7

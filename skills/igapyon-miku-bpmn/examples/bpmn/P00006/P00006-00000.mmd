@@ -1,0 +1,53 @@
+%% Generated from BPMN
+%% miku:anchor P00006-00000
+flowchart TD
+%% miku:anchor P00006-00000-start
+    n0(("レビューを依頼された"))
+%% miku:anchor P00006-00000-scope
+    n1["対象とレビュー観点を整理する"]
+%% miku:anchor P00006-00000-merge
+    n2{"P00006-00000-merge"}
+%% miku:anchor P00006-00000-select
+    n3["未実施の観点を一つ選ぶ"]
+%% miku:anchor P00006-00000-route
+    n4{"選んだ観点"}
+%% miku:anchor P00006-00000-call-00001
+    n5[["Markdown の読みやすさをレビューする"]]
+%% miku:anchor P00006-00000-call-00002
+    n6[["Markdown の記述と根拠を照合する"]]
+%% miku:anchor P00006-00000-call-00003
+    n7[["Agent Skill の起動条件をレビューする"]]
+%% miku:anchor P00006-00000-call-00004
+    n8[["Agent Skill の手順と完了条件をレビューする"]]
+%% miku:anchor P00006-00000-report
+    n9["レビュー結果をまとめて返す"]
+%% miku:anchor P00006-00000-end
+    n10(("レビュー結果を提示した"))
+%% miku:anchor P00006-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00006-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00006-00000-flow-03
+    n2 --> n3
+%% miku:anchor P00006-00000-flow-04
+    n3 --> n4
+%% miku:anchor P00006-00000-flow-05
+    n4 -->|"Markdown の読みやすさ"| n5
+%% miku:anchor P00006-00000-flow-06
+    n5 --> n2
+%% miku:anchor P00006-00000-flow-07
+    n4 -->|"Markdown の記述と実装・資料の整合性"| n6
+%% miku:anchor P00006-00000-flow-08
+    n6 --> n2
+%% miku:anchor P00006-00000-flow-09
+    n4 -->|"Agent Skill の起動条件"| n7
+%% miku:anchor P00006-00000-flow-10
+    n7 --> n2
+%% miku:anchor P00006-00000-flow-11
+    n4 -->|"Agent Skill の手順と完了条件"| n8
+%% miku:anchor P00006-00000-flow-12
+    n8 --> n2
+%% miku:anchor P00006-00000-flow-13
+    n4 -->|"実施する観点が残っていない"| n9
+%% miku:anchor P00006-00000-flow-14
+    n9 --> n10

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00001-00004"
+                  targetNamespace="https://example.org/miku-bpmn/P00001/P00001-00004">
+  <bpmn:process id="P00001-00004" name="初回配布を準備する" isExecutable="false">
+    <bpmn:startEvent id="P00001-00004-start" name="開始"/>
+    <bpmn:task id="P00001-00004-task-01" name="初回版と配布内容を決める"/>
+    <bpmn:task id="P00001-00004-task-02" name="ZIP を生成して検査する"/>
+    <bpmn:task id="P00001-00004-task-03" name="Release への添付を準備する"/>
+    <bpmn:endEvent id="P00001-00004-end" name="初回配布の準備完了"/>
+    <bpmn:sequenceFlow id="P00001-00004-flow-01" sourceRef="P00001-00004-start" targetRef="P00001-00004-task-01"/>
+    <bpmn:sequenceFlow id="P00001-00004-flow-02" sourceRef="P00001-00004-task-01" targetRef="P00001-00004-task-02"/>
+    <bpmn:sequenceFlow id="P00001-00004-flow-03" sourceRef="P00001-00004-task-02" targetRef="P00001-00004-task-03"/>
+    <bpmn:sequenceFlow id="P00001-00004-flow-04" sourceRef="P00001-00004-task-03" targetRef="P00001-00004-end"/>
+  </bpmn:process>
+</bpmn:definitions>

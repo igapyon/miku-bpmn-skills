@@ -28,10 +28,17 @@ summary: "荷札番号 {{number}} を作成しました。"
 
 [miku:human:input]
 
+[miku:display]
+
+```text
+荷札の色を赤・青・緑から選んでください。
+```
+
 ```miku
 outputs: {color: string}
+enums:
+  color: {red: 赤, blue: 青, green: 緑}
 ```
-荷札の色を選んでください。
 ### 印字案を作る [miku:bpmn:task:P90009-label-task-03]
 
 [miku:ai:compute]
@@ -45,6 +52,13 @@ summary: "印字案は {{draft}} です。"
 
 [miku:human:approval]
 
+[miku:display]
+
+```text
+印字案は {{draft}} です。
+この内容で確定してよいですか？
+```
+
 ```miku
 approval: required
 subject: draft
@@ -55,6 +69,11 @@ subject: draft
 [miku:ai:compute]
 
 確定済みの印字案を発行済みとして扱う。
+
+```miku
+outputs: {label: string}
+same_as: {label: P90009-label-task-03.draft}
+```
 ## 荷札を貼る [miku:bpmn:userTask:P90009-00000-task-02]
 
 [miku:human:action]

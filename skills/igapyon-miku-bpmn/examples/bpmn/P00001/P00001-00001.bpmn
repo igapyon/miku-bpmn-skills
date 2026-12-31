@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00001-00001"
+                  targetNamespace="https://example.org/miku-bpmn/P00001/P00001-00001">
+  <bpmn:process id="P00001-00001" name="構想と名前を決める" isExecutable="false">
+    <bpmn:startEvent id="P00001-00001-start" name="開始"/>
+    <bpmn:task id="P00001-00001-task-01" name="利用者、課題、利用例を整理する"/>
+    <bpmn:task id="P00001-00001-task-02" name="関連概念と標準を調べる"/>
+    <bpmn:task id="P00001-00001-task-03" name="企画案と名前候補をまとめる"/>
+    <bpmn:userTask id="P00001-00001-confirm" name="企画案と名前を確認する"/>
+    <bpmn:endEvent id="P00001-00001-end" name="確認済み"/>
+    <bpmn:sequenceFlow id="P00001-00001-flow-01" sourceRef="P00001-00001-start" targetRef="P00001-00001-task-01"/>
+    <bpmn:sequenceFlow id="P00001-00001-flow-02" sourceRef="P00001-00001-task-01" targetRef="P00001-00001-task-02"/>
+    <bpmn:sequenceFlow id="P00001-00001-flow-03" sourceRef="P00001-00001-task-02" targetRef="P00001-00001-task-03"/>
+    <bpmn:sequenceFlow id="P00001-00001-flow-04" sourceRef="P00001-00001-task-03" targetRef="P00001-00001-confirm"/>
+    <bpmn:sequenceFlow id="P00001-00001-flow-05" sourceRef="P00001-00001-confirm" targetRef="P00001-00001-end"/>
+  </bpmn:process>
+</bpmn:definitions>

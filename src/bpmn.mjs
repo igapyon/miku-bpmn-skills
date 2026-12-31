@@ -11,6 +11,10 @@ export async function readBpmn(xml, availableCalls = []) {
   const processes = rootElement.rootElements.filter(node => node.$type === "bpmn:Process");
   if (!processes.length) throw new Error("missing BPMN process");
   const targets = new Set([...availableCalls, ...processes.map(p => p.id)]);
+  for (const item of rootElement.imports ?? []) {
+    const match = /(?:^|\/)([A-Za-z_][\w-]*)\.bpmn$/.exec(item.location ?? "");
+    if (match) targets.add(match[1]);
+  }
   function scope(owner) {
     const elements = owner.flowElements ?? [];
     const nodes = new Set(elements.filter(node => node.$type !== "bpmn:SequenceFlow"));

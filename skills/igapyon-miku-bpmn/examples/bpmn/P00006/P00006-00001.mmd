@@ -1,0 +1,17 @@
+%% Generated from BPMN
+%% miku:anchor P00006-00001
+flowchart TD
+%% miku:anchor P00006-00001-start
+    n0(("対象と観点を受け取った"))
+%% miku:anchor P00006-00001-inspect
+    n1["Markdown の読みやすさをレビューする"]
+%% miku:anchor P00006-00001-report
+    n2["根拠と指摘を返す"]
+%% miku:anchor P00006-00001-end
+    n3(("観点別の結果を提示した"))
+%% miku:anchor P00006-00001-flow-01
+    n0 --> n1
+%% miku:anchor P00006-00001-flow-02
+    n1 --> n2
+%% miku:anchor P00006-00001-flow-03
+    n2 --> n3

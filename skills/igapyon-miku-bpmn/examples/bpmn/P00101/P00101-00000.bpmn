@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_P00101-00000"
+                  targetNamespace="https://example.org/miku-bpmn/P00101/P00101-00000">
+  <bpmn:process id="P00101-00000" name="同じ目的の GitHub Issue を探して作成または更新する" isExecutable="false">
+    <bpmn:startEvent id="P00101-00000-start" name="Issue の作成または更新を依頼"/>
+    <bpmn:task id="P00101-00000-task-01" name="同じ目的の Issue があるか調べる"/>
+    <bpmn:exclusiveGateway id="P00101-00000-gateway-01" name="一致する Issue はあるか" gatewayDirection="Diverging"/>
+    <bpmn:task id="P00101-00000-task-02" name="新規作成案を作り事前確認する"/>
+    <bpmn:task id="P00101-00000-task-03" name="既存 Issue の更新案を作り事前確認する"/>
+    <bpmn:exclusiveGateway id="P00101-00000-join" gatewayDirection="Converging"/>
+    <bpmn:exclusiveGateway id="P00101-00000-gateway-02" name="変更は必要か" gatewayDirection="Diverging"/>
+    <bpmn:task id="P00101-00000-task-04" name="操作と変更内容の全文を提示する"/>
+    <bpmn:userTask id="P00101-00000-approve" name="提示された Issue 操作に回答する"/>
+    <bpmn:exclusiveGateway id="P00101-00000-gateway-03" name="提示した操作への回答" gatewayDirection="Diverging"/>
+    <bpmn:task id="P00101-00000-task-05" name="承認された操作を適用し結果を確認する"/>
+    <bpmn:endEvent id="P00101-00000-end" name="反映確認済み"/>
+    <bpmn:endEvent id="P00101-00000-no-change" name="変更不要"/>
+    <bpmn:endEvent id="P00101-00000-declined" name="利用者が見送り"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-01" sourceRef="P00101-00000-start" targetRef="P00101-00000-task-01"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-02" sourceRef="P00101-00000-task-01" targetRef="P00101-00000-gateway-01"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-03" name="一致する Issue がない" sourceRef="P00101-00000-gateway-01" targetRef="P00101-00000-task-02">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "create"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-04" name="更新対象が一意に決まった" sourceRef="P00101-00000-gateway-01" targetRef="P00101-00000-task-03">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "update"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-05" sourceRef="P00101-00000-task-02" targetRef="P00101-00000-join"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-06" sourceRef="P00101-00000-task-03" targetRef="P00101-00000-join"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-join" sourceRef="P00101-00000-join" targetRef="P00101-00000-gateway-02"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-07" name="変更案の事前確認が完了" sourceRef="P00101-00000-gateway-02" targetRef="P00101-00000-task-04">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "create" and P00101-00000-task-02.preflight == "preflight-ok"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-07-update" name="変更案の事前確認が完了" sourceRef="P00101-00000-gateway-02" targetRef="P00101-00000-task-04">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "update" and P00101-00000-task-03.preflight == "preflight-ok"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-08" name="事前確認で変更不要と判明" sourceRef="P00101-00000-gateway-02" targetRef="P00101-00000-no-change">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "create" and P00101-00000-task-02.preflight == "up-to-date"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-08-update" name="事前確認で変更不要と判明" sourceRef="P00101-00000-gateway-02" targetRef="P00101-00000-no-change">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-task-01.operation == "update" and P00101-00000-task-03.preflight == "up-to-date"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-09" sourceRef="P00101-00000-task-04" targetRef="P00101-00000-approve"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-10" sourceRef="P00101-00000-approve" targetRef="P00101-00000-gateway-03"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-11" sourceRef="P00101-00000-task-05" targetRef="P00101-00000-end"/>
+    <bpmn:sequenceFlow id="P00101-00000-flow-12" name="承認" sourceRef="P00101-00000-gateway-03" targetRef="P00101-00000-task-05">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-approve.decision == "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-13" name="作成案の修正依頼" sourceRef="P00101-00000-gateway-03" targetRef="P00101-00000-task-02">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-approve.decision == "revise" and P00101-00000-task-01.operation == "create"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-14" name="更新案の修正依頼" sourceRef="P00101-00000-gateway-03" targetRef="P00101-00000-task-03">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-approve.decision == "revise" and P00101-00000-task-01.operation == "update"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00101-00000-flow-15" name="見送り" sourceRef="P00101-00000-gateway-03" targetRef="P00101-00000-declined">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00101-00000-approve.decision == "declined"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+</bpmn:definitions>

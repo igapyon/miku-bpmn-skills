@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00001-00003"
+                  targetNamespace="https://example.org/miku-bpmn/P00001/P00001-00003">
+  <bpmn:process id="P00001-00003" name="初稿をレビューして修正する" isExecutable="false">
+    <bpmn:startEvent id="P00001-00003-start" name="開始"/>
+    <bpmn:task id="P00001-00003-task-01" name="代表的な利用例を選ぶ"/>
+    <bpmn:task id="P00001-00003-task-02" name="利用例をたどって不足を探す"/>
+    <bpmn:task id="P00001-00003-task-03" name="代表シナリオでシミュレーションする"/>
+    <bpmn:task id="P00001-00003-task-04" name="合意済みの修正を反映する"/>
+    <bpmn:task id="P00001-00003-task-05" name="修正と未決事項をまとめる"/>
+    <bpmn:endEvent id="P00001-00003-end" name="レビュー完了"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-01" sourceRef="P00001-00003-start" targetRef="P00001-00003-task-01"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-02" sourceRef="P00001-00003-task-01" targetRef="P00001-00003-task-02"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-03" sourceRef="P00001-00003-task-02" targetRef="P00001-00003-task-03"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-04" sourceRef="P00001-00003-task-03" targetRef="P00001-00003-task-04"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-05" sourceRef="P00001-00003-task-04" targetRef="P00001-00003-task-05"/>
+    <bpmn:sequenceFlow id="P00001-00003-flow-06" sourceRef="P00001-00003-task-05" targetRef="P00001-00003-end"/>
+  </bpmn:process>
+</bpmn:definitions>

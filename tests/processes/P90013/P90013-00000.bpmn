@@ -1,0 +1,20 @@
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:miku-bpmn:examples">
+  <bpmn:process id="P90013-00000">
+    <bpmn:startEvent id="Start" name="開始"/>
+    <bpmn:serviceTask id="Read" name="版数取得"/>
+    <bpmn:task id="Propose" name="版数を提案"/>
+    <bpmn:userTask id="Review" name="利用者に確認"/>
+    <bpmn:exclusiveGateway id="Route" name="回答"/>
+    <bpmn:serviceTask id="Write" name="版数更新"/>
+    <bpmn:endEvent id="Done" name="完了"/>
+    <bpmn:endEvent id="Cancelled" name="中止"/>
+    <bpmn:sequenceFlow id="Begin" sourceRef="Start" targetRef="Read"/>
+    <bpmn:sequenceFlow id="Loaded" sourceRef="Read" targetRef="Propose"/>
+    <bpmn:sequenceFlow id="Proposed" sourceRef="Propose" targetRef="Review"/>
+    <bpmn:sequenceFlow id="Reviewed" sourceRef="Review" targetRef="Route"/>
+    <bpmn:sequenceFlow id="FlowApprove" sourceRef="Route" targetRef="Write" name="approve"><bpmn:conditionExpression>Review.decision == "approve"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FlowRevise" sourceRef="Route" targetRef="Propose" name="revise"><bpmn:conditionExpression>Review.decision == "revise"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FlowCancel" sourceRef="Route" targetRef="Cancelled" name="cancel"><bpmn:conditionExpression>Review.decision == "cancel"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Updated" sourceRef="Write" targetRef="Done"/>
+  </bpmn:process>
+</bpmn:definitions>

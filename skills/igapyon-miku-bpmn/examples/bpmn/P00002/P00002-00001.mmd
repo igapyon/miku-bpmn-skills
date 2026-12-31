@@ -1,0 +1,29 @@
+%% Generated from BPMN
+%% miku:anchor P00002-00001
+flowchart TD
+%% miku:anchor P00002-00001-start
+    n0(("開始"))
+%% miku:anchor P00002-00001-task-01
+    n1["repository、branch、変更、版数規約を確認する"]
+%% miku:anchor P00002-00001-task-02
+    n2["版数候補を検証する"]
+%% miku:anchor P00002-00001-task-03
+    n3["版数の正本と関連参照を揃える"]
+%% miku:anchor P00002-00001-task-04
+    n4["bundle を生成して内容を確認する"]
+%% miku:anchor P00002-00001-task-05
+    n5["差分を確認してコミットする"]
+%% miku:anchor P00002-00001-end
+    n6(("版数付き commit 完了"))
+%% miku:anchor P00002-00001-flow-01
+    n0 --> n1
+%% miku:anchor P00002-00001-flow-02
+    n1 --> n2
+%% miku:anchor P00002-00001-flow-03
+    n2 --> n3
+%% miku:anchor P00002-00001-flow-04
+    n3 --> n4
+%% miku:anchor P00002-00001-flow-05
+    n4 --> n5
+%% miku:anchor P00002-00001-flow-06
+    n5 --> n6

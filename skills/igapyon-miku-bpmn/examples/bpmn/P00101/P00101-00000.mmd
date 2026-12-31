@@ -1,0 +1,67 @@
+%% Generated from BPMN
+%% miku:anchor P00101-00000
+flowchart TD
+%% miku:anchor P00101-00000-start
+    n0(("Issue の作成または更新を依頼"))
+%% miku:anchor P00101-00000-task-01
+    n1["同じ目的の Issue があるか調べる"]
+%% miku:anchor P00101-00000-gateway-01
+    n2{"一致する Issue はあるか"}
+%% miku:anchor P00101-00000-task-02
+    n3["新規作成案を作り事前確認する"]
+%% miku:anchor P00101-00000-task-03
+    n4["既存 Issue の更新案を作り事前確認する"]
+%% miku:anchor P00101-00000-join
+    n5{"P00101-00000-join"}
+%% miku:anchor P00101-00000-gateway-02
+    n6{"変更は必要か"}
+%% miku:anchor P00101-00000-task-04
+    n7["操作と変更内容の全文を提示する"]
+%% miku:anchor P00101-00000-approve
+    n8["提示された Issue 操作に回答する"]
+%% miku:anchor P00101-00000-gateway-03
+    n9{"提示した操作への回答"}
+%% miku:anchor P00101-00000-task-05
+    n10["承認された操作を適用し結果を確認する"]
+%% miku:anchor P00101-00000-end
+    n11(("反映確認済み"))
+%% miku:anchor P00101-00000-no-change
+    n12(("変更不要"))
+%% miku:anchor P00101-00000-declined
+    n13(("利用者が見送り"))
+%% miku:anchor P00101-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00101-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00101-00000-flow-03
+    n2 -->|"一致する Issue がない"| n3
+%% miku:anchor P00101-00000-flow-04
+    n2 -->|"更新対象が一意に決まった"| n4
+%% miku:anchor P00101-00000-flow-05
+    n3 --> n5
+%% miku:anchor P00101-00000-flow-06
+    n4 --> n5
+%% miku:anchor P00101-00000-flow-join
+    n5 --> n6
+%% miku:anchor P00101-00000-flow-07
+    n6 -->|"変更案の事前確認が完了"| n7
+%% miku:anchor P00101-00000-flow-07-update
+    n6 -->|"変更案の事前確認が完了"| n7
+%% miku:anchor P00101-00000-flow-08
+    n6 -->|"事前確認で変更不要と判明"| n12
+%% miku:anchor P00101-00000-flow-08-update
+    n6 -->|"事前確認で変更不要と判明"| n12
+%% miku:anchor P00101-00000-flow-09
+    n7 --> n8
+%% miku:anchor P00101-00000-flow-10
+    n8 --> n9
+%% miku:anchor P00101-00000-flow-11
+    n10 --> n11
+%% miku:anchor P00101-00000-flow-12
+    n9 -->|"承認"| n10
+%% miku:anchor P00101-00000-flow-13
+    n9 -->|"作成案の修正依頼"| n3
+%% miku:anchor P00101-00000-flow-14
+    n9 -->|"更新案の修正依頼"| n4
+%% miku:anchor P00101-00000-flow-15
+    n9 -->|"見送り"| n13

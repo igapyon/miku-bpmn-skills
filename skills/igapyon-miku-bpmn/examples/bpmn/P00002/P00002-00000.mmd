@@ -1,0 +1,29 @@
+%% Generated from BPMN
+%% miku:anchor P00002-00000
+flowchart TD
+%% miku:anchor P00002-00000-start
+    n0(("開始"))
+%% miku:anchor P00002-00000-call-00001
+    n1[["版数付き変更を準備して commit する"]]
+%% miku:anchor P00002-00000-call-00002
+    n2[["Draft PR を公開する"]]
+%% miku:anchor P00002-00000-call-00003
+    n3[["Draft PR を review して merge する"]]
+%% miku:anchor P00002-00000-call-00004
+    n4[["タグと GitHub Release の状態を確認する"]]
+%% miku:anchor P00002-00000-call-00005
+    n5[["merge を検証して次の work branch を作る"]]
+%% miku:anchor P00002-00000-end
+    n6(("次の work branch を確認し Release の確認結果を報告"))
+%% miku:anchor P00002-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00002-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00002-00000-flow-03
+    n2 --> n3
+%% miku:anchor P00002-00000-flow-04
+    n3 --> n4
+%% miku:anchor P00002-00000-flow-05
+    n4 --> n5
+%% miku:anchor P00002-00000-flow-06
+    n5 --> n6

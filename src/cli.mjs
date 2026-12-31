@@ -1,3 +1,7 @@
+import { resumeSplitHandoff, writeSplitHandoff } from "./split-handoff.mjs";
+import { checkSplitDirectory, runSplit } from "./split-run.mjs";
+import { splitCommand } from "./process-files.mjs";
+import { acquireStateLock } from "./state-lock.mjs";
 import { runManaged } from "./run.mjs";
 import { inspectZip } from "./zip.mjs";
 import { runSteps } from "./runtime.mjs";
@@ -11,15 +15,40 @@ import { parseMarkdown, validateModel } from "./markdown.mjs";
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { help: {type:"boolean", short:"h"}, bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, "human-review": {type:"boolean"}, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
+    options: { mermaid: {type:"boolean"}, process: {type:"string"}, handoff: {type:"string"}, partial: {type:"boolean"}, "stop-after": {type:"string"}, "work-dir": {type:"string"}, "allow-handlers": {type:"boolean"}, check: {type:"boolean"}, id: {type:"string"}, line: {type:"string"}, column: {type:"string"}, help: {type:"boolean", short:"h"}, bpmn: {type:"string"}, "run-dir": {type:"string"}, "definition-root": {type:"string"}, value: {type:"string"}, effect: {type:"string"}, outcome: {type:"string"}, evidence: {type:"string"}, "archive-id": { type: "string" }, guidance: { type: "string" }, endpoint: { type: "string" }, steps: { type: "boolean" }, step: { type: "string" }, inputs: { type: "string" }, reports: { type: "string" }, revision: { type: "string" }, "call-target": { type: "string", multiple: true }, "definition": { type: "string", multiple: true }, json: { type: "boolean" }, "human-review": {type:"boolean"}, state: { type: "string" }, invocation: { type: "string" }, question: { type: "string" }, answer: { type: "string" }, outputs: { type: "string" } }
   });
   const [command, file] = positionals;
   if (values.help || command === "help") {
-    console.log(`miku-bpmn CLI\n\nCommands:\n  check|inspect|compile|validate <FILE>\n  zip-inspect <FILE> [--archive-id SHA256]\n  run start <PROCESS> --definition-root DIR --inputs JSON [--guidance step|batch] [--run-dir DIR]\n  run next <RUN_ID> [--run-dir DIR]\n  run respond <RUN_ID> <RESPONSE_ID> --value VALUE [--run-dir DIR]\n\nRepeat --run-dir on every command when start used it. After an error, run next with the same state location before retrying.`);
+    console.log(`miku-bpmn CLI\n\nCommands:\n  check|inspect|compile|validate <FILE>\n  split-check <DIR>\n  mermaid <FILE> [--check]\n  locate <FILE> [--id ID | --line N [--column N]]\n  zip-inspect <FILE> [--archive-id SHA256]\n  split-run start <PROCESS_ID|FILE> [--definition-root DIR] [--inputs JSON] [--run-dir DIR] [--work-dir DIR] [--stop-after STEP_ID]\n  split-run next <RUN_ID> [--run-dir DIR] [--handoff FILE]\n  split-run resume <HANDOFF_FILE>\n  split-run history <RUN_ID> [--run-dir DIR] [--mermaid [--process ID]]\n  split-run respond <RUN_ID> <RESPONSE_ID> [--value VALUE | --allow-handlers] [--partial]\n  split-run reconcile <RUN_ID> <RESPONSE_ID> --allow-handlers [--run-dir DIR]\n  run start <PROCESS> --definition-root DIR --inputs JSON [--guidance step|batch] [--run-dir DIR]\n  run next <RUN_ID> [--run-dir DIR]\n  run respond <RUN_ID> <RESPONSE_ID> --value VALUE [--run-dir DIR]\n\nRepeat --run-dir on every command when start used it. After an error, run next with the same state location before retrying.`);
     process.exit(0);
   }
+  if ((values.mermaid || values.process !== undefined) &&
+      (command !== "split-run" || file !== "history" || !values.mermaid)) {
+    throw new Error("--mermaid and --process are for split-run history --mermaid");
+  }
+  if (values.handoff !== undefined && (command !== "split-run" || file !== "next")) {
+    throw new Error("--handoff requires split-run next");
+  }
   if (values.bpmn !== undefined && command !== "check") throw new Error("--bpmn requires check");
-  if (command === "run") {
+  if (["mermaid", "locate"].includes(command) ||
+      (["check", "inspect"].includes(command) && file?.endsWith(".bpmn") && !values.bpmn)) {
+    if (positionals.length !== 2) throw new Error("Expected a single definition file");
+    const result = await splitCommand(command, file, values);
+    if (result) console.log(JSON.stringify(result));
+  } else if (command === "split-check") {
+    if (positionals.length !== 2) throw new Error("Usage: split-check DIR");
+    console.log(JSON.stringify(await checkSplitDirectory(file)));
+  } else if (command === "split-run") {
+    if (file === "resume") {
+      if (positionals.length !== 3 || Object.keys(values).length) throw new Error("Usage: split-run resume HANDOFF_FILE");
+      console.log(JSON.stringify(await resumeSplitHandoff(positionals[2])));
+    } else {
+      const result = await runSplit(positionals.slice(1), values);
+      if (typeof result === "string") process.stdout.write(result);
+      else console.log(JSON.stringify(values.handoff === undefined ? result
+        : await writeSplitHandoff(values.handoff, result, values)));
+    }
+  } else if (command === "run") {
     console.log(JSON.stringify(await runManaged(positionals.slice(1), values)));
   } else {
   if (positionals.length !== 2 || !["check", "inspect", "compile", "validate", "zip-inspect", "start", "resume", "next", "report", "begin", "reconcile", "wait", "answer", "complete"].includes(command)) {
@@ -58,7 +87,7 @@ try {
         console.log(JSON.stringify(nextCall(state)));
       } else {
         const lock = values.state + ".lock";
-        await writeFile(lock, "", { flag: "wx", mode: 0o600 });
+        await acquireStateLock(lock, "");
         try {
           const state = JSON.parse(await readFile(values.state, "utf8"));
           verifyCalls(state, model, definitions);

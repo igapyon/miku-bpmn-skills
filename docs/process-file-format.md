@@ -1,0 +1,328 @@
+# 分割プロセス定義
+
+同じ基底名で .bpmn と .md を置きます。Markdown の先頭に
+`<!-- miku-bpmn: split-v1 -->` を置きます。front matter がある場合はその直後に置きます。BPMN の process ID が基底名になります。
+Service Task を含む場合は .mjs に対応する宣言を置きます。
+.mmd は BPMN から生成する閲覧用ファイルです。
+
+工程と辺は XML の ID で識別します。Markdown の見出しでは
+`[miku:bpmn:serviceTask:Read]`、注記では
+`<!-- miku:anchor FlowRevise -->` を使います。JavaScript では
+`// miku:anchor Read` を対応する処理の前に置きます。
+Mermaid のソースには生成時に `%% miku:anchor Read` が入ります。
+
+ソースではリポジトリ直下、配布 ZIP では展開先の直下で実行します。
+
+```sh
+node src/cli.mjs check tests/processes/P90013/P90013-00000.bpmn
+node src/cli.mjs mermaid tests/processes/P90013/P90013-00000.bpmn
+node src/cli.mjs locate tests/processes/P90013/P90013-00000.mjs --id Read
+```
+
+`mermaid --check` で生成差分を確認できます。locate は `--line` でも参照できます。
+## P90013 を実行する
+
+新しい作業ディレクトリで模擬ファイルを初期化します。以下の例は同じシェルで順に実行し、RUN_ID と RESPONSE_ID を直前の出力の runId と next.responseId に置き換えます。
+
+```sh
+work=$(mktemp -d)
+printf '%s\n' '{"version":"1.2.3"}' > "$work/version.json"
+```
+
+```sh
+node src/cli.mjs split-run start tests/processes/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
+node src/cli.mjs split-run next RUN_ID --run-dir "$work/runs"
+node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
+node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --value 承認 --run-dir "$work/runs"
+node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+```
+
+各操作では直前に示された応答 ID を使います。最後に `"$work/version.json"` の版数が `1.2.4` になったことを確認します。再検討を返すと提案に戻り、
+中止を返すと Cancelled に到達します。next は保存済みの待機位置と入力を表示します。
+--allow-handlers は読取・更新工程で個別モジュールに Node.js の権限を与えます。
+ローカルで内容を確認した定義に対して使ってください。
+
+[親定義の見本](../tests/processes/P90013/P90013-00001.bpmn) を指定すると、
+目的の確認、子プロセスでの版数更新、親での結果報告の順に進みます。
+子を中止したときも親に戻り、報告工程で子の終了位置を確認できます。
+
+Call Activity の calledElement には、子の process ID を指定します。別ディレクトリに置く場合は下記の BPMN import を使います。
+呼び出し時点の親の結果を子の inputs.input に渡します。子の終了位置と結果は
+親の Call Activity ID に対応する値として受け取れます。子で待っている場合も
+同じ run ID で再開します。親子いずれかの定義が変更された場合は再開を停止します。
+
+## 工程の入出力契約
+
+Markdown の工程見出し配下の miku ブロックに入出力を書けます。
+以下は提案工程の例です。
+
+```miku
+bindings: {current: Read.current}
+input_schema:
+  type: object
+  properties:
+    current: {type: string}
+  required: [current]
+output_schema:
+  type: object
+  properties:
+    proposed: {type: string}
+    reason: {type: string, minLength: 1}
+  required: [proposed, reason]
+  additionalProperties: false
+```
+
+bindings は実行済み工程の ID と出力名で値を選びます。宣言を省略すると
+それまでの結果を渡します。input_schema と output_schema は JSON Schema です。
+入力は工程を提示する時点で検査します。回答の出力が契約に違反した場合は
+同じ応答 ID で訂正できます。Call Activity のマッピング結果は子の input に
+渡り、戻り値は子の終了キーと結果を含むオブジェクトです。
+
+## 外部操作の結果照合
+
+ファイル更新などの作用がある Service Task は miku ブロックに
+`effect: external` を宣言し、.mjs の `handlers` と `reconcilers` に同じ工程 ID を登録します。
+CLI は処理の開始前に実行 ID を保存します。処理の途中でエラーになった場合、
+`next` に `reconcile_required` が出ます。元の処理は止めたまま、同じ応答 ID を使います。
+
+```sh
+node src/cli.mjs split-run reconcile RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+```
+
+照合関数は保存済みの実行 ID を受け取り、確かめた結果を返します。
+`{status: "applied", outputs: {...}}` は出力を検証して次へ進みます。
+`{status: "not-applied"}` は、対象の外部操作が適用されていないと確実に判定できる場合にだけ返します。新しい応答 ID で同じ工程の実行待ちに戻り、次の実行には新しい実行 ID が付きます。
+`{status: "unknown"}` では待機を保持します。照合関数を読み取り専用に実装し、
+対象システムで結果が確認できない場合は unknown を返します。
+
+強制終了で .lock が残った場合は、その run を使用するプロセスがいないことを確かめ、
+該当 run の .lock だけを取り除いてから next で待機位置を確認します。
+
+## 同梱例 P00004
+
+[仕様を検討する](../skills/igapyon-miku-bpmn/examples/bpmn/P00004/P00004-00000.md)
+は分割形式で実行できます。split-run start にその隣の .bpmn を指定します。
+最初の工程は draft と Boolean の runDetail を返し、詳細検討の依頼と条件が
+揃っていれば指定モデルの工程に進みます。どちらの経路も仕様案を返して完了します。
+mjs を伴わない例です。
+
+条件付きの排他ゲートウェイでは、同じ工程の同じ出力を真偽値または文字列と
+比較します。比較式は `工程ID.出力名 == true` や
+`工程ID.出力名 == "00001"` の形で、型を揃えます。
+引用符内には半角英数字、アンダースコア、ハイフン、ピリオドを使えます。
+たとえば `Read.current == "1.2.3"` は版数が `1.2.3` のときだけ一致します。
+値に合う条件がない場合は BPMN の default で指定した既定経路を通ります。
+合流ゲートウェイの出辺が1本で条件がなければその辺へ進みます。
+P90013 の承認・再検討・中止の記法も使えます。
+
+[P00005 修正対応を計画する](../skills/igapyon-miku-bpmn/examples/bpmn/P00005/P00005-00000.md)
+では、詳細検討の条件が揃う場合に指定モデルの工程を通ります。
+[P00006 レビューする](../skills/igapyon-miku-bpmn/examples/bpmn/P00006/P00006-00000.md)
+では、対象と観点を整理し、選択した順に子プロセスを呼びます。
+各子の完了後は親の観点選択に戻り、残りがなければ集約結果を返します。
+
+## 利用者の回答と実行範囲
+
+[P00003 改善要望を伝える](../skills/igapyon-miku-bpmn/examples/bpmn/P00003/P00003-00000.md)
+では文案までの経路と、利用者が送付して結果を報告する経路を扱います。
+送った場合の回答例は `--value '{"decision":"sent","evidence":"受付番号"}'` です。
+未送付を確認して再試行を選んだ場合は `retry` とその根拠を返します。
+結果が不明で確認中の場合は回答を確定せず、同じ工程で待ちます。
+
+[P00001 Agent Skill の新規作成](../skills/igapyon-miku-bpmn/examples/bpmn/P00001/P00001-00000.md)
+の企画と名前の確認では、企画だけ確定した時点で
+`--partial --value '{"scope":"確認済みの初版範囲"}'` として保存できます。
+`next` の `partial` に確認済みの項目が出ます。新しい応答 ID で
+`--value '{"name":"採用名"}'` を返すと、両方が揃ったところで進みます。
+部分回答は出力契約を持つ User Task で使えます。
+
+親プロセスの途中までを依頼されたときは、開始時に
+`--stop-after P00001-00000-call-00003` のように親の Call Activity ID を指定します。
+指定した子の結果を回収したところで `scope_complete` になります。
+
+## Issue 操作の承認
+
+[P00101 の分割定義](../skills/igapyon-miku-bpmn/examples/bpmn/P00101/P00101-00000.md)
+では、作成・更新の判定と各操作の事前確認を別の工程として保持します。
+複数の条件は BPMN で `and` でつなげます。左から判定するため、
+作成と判定された場合だけ作成案の事前確認結果を読めます。
+複数の経路に同時に一致した場合は対象ゲートウェイで止まります。
+
+操作と変更内容をレビューして提示した後、利用者が別メッセージで実際に送った
+`approve` または `miku-scm approve` を、構造化回答の `approval` に入れます。
+修正依頼は元の作成案または更新案に戻し、再度レビューと承認を行います。
+適用工程では、そのレビューの handoff と SHA-256、承認文字列を
+miku-scm に渡し、Issue 番号と URL、反映の根拠を確認します。
+分割 CLI は手順の状態を管理します。GitHub への操作と結果照合は
+miku-scm の手順を使います。
+
+## リリースの照合と途中終了
+
+[P00007 版数付きソフトウェアをリリースする](../skills/igapyon-miku-bpmn/examples/bpmn/P00007/P00007-00000.md)
+では PR のマージ報告を受けてから、人の公開操作が必要かを判定します。
+どちらの経路でも、タグと公開版を照合したあとで次の作業ブランチに進みます。
+
+miku ブロックの `equals_inputs: {tagCommit: expectedCommit}` は出力の tagCommit が
+今回の工程に渡された expectedCommit と同じ値であることを要求します。
+値は文字列・数値・真偽値を比較します。P00007 では PR の head、タグの参照先、
+公開版に使います。CLI は回答値を照合するため、外部で確認した根拠は作業者が入力します。
+
+公開確認までを依頼された場合は開始時に
+`--stop-after P00007-00000-verify` を指定できます。確認結果を保存し、
+次のブランチ作成工程へ進む前に `scope_complete` を返します。
+
+## miku-soft のリリース
+
+[P00002 の分割定義](../skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md)
+は、版数と ZIP の準備、Draft PR の作成、利用者によるレビューとマージ、
+タグと公開状態の確認、次の作業ブランチの確認を、5つの子定義で進めます。
+
+手動の Release 公開を明示的に依頼され、利用者の操作が残っている場合は、
+開始時に `--inputs '{"manualRelease":true}'` を指定します。
+通常はタグと Release の状態を確認する経路です。期待タグと参照先は
+準備・マージ工程から引き継ぎます。公開状態の追加質問が必要な場合は、
+その回答を受け取る User Task で待機します。
+
+配布 ZIP の確認までなら、開始時に
+`--stop-after P00002-00001#P00002-00001-task-04` を指定します。
+指定した子工程の結果を保存し、コミット工程の前で `scope_complete` を返します。
+子にある工程の指定は `プロセスID#工程ID`、親にある工程は工程 ID だけでも指定できます。
+実際の Git 操作は各工程の miku-scm 手順に従います。
+
+## 別ディレクトリの子定義
+
+[P00201](../skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.md)
+は、更新があり配布物を確認できた場合に、隣のディレクトリにある
+P00002 を BPMN import で呼び出します。同梱例のルートを明示して開始します。
+
+```sh
+node src/cli.mjs split-run start \
+  skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.bpmn \
+  --definition-root skills/igapyon-miku-bpmn/examples/bpmn \
+  --run-dir /tmp/p00201-runs
+```
+
+--definition-root の指定がなければ開始定義のディレクトリを使います。
+import には子の .bpmn への相対パスと名前空間を記載します。CLI は
+呼び出し先の ID と名前空間が一致し、定義が指定ルート内にあることを確認します。
+ルートと定義一覧は実行記録に保持するため、next と respond では同じ
+--run-dir を指定します。更新確認までの依頼には
+`--stop-after P00201-00000-task-01` を追加します。
+
+## 配布前の一括検査
+
+split-check に定義のディレクトリを指定すると、子ディレクトリを含む
+分割定義を読み込みます。BPMN、本文、図の対応、図の鮮度、子の参照、
+工程の到達性と終了までの経路を調べます。問題があれば対象ファイルと
+理由をまとめて報告し、異常終了します。検査中に個別の .mjs は実行しません。
+
+    node src/cli.mjs split-check skills/igapyon-miku-bpmn/examples/bpmn
+    node src/cli.mjs split-check tests/processes
+
+配布 ZIP のビルドでは、収録予定の CLI とファイルだけを使って
+同梱例と P90013 を検査してから ZIP にします。外部のサービスや Git 操作の
+確認は各プロセスの実行で行います。
+
+## アンカーをソースの位置から探す
+
+locate は各ファイルの開始行・列、終了行・列を返します。行と列は 1 から始まります。
+--line で現在のソース行を指定できます。同じ行で二つ以上の XML 要素が候補になる
+場合は --column で絞ります。XML で要素が入れ子になっているときは内側を選ぶので、
+条件式の行から親の sequenceFlow のアンカーを引けます。
+
+Markdown の範囲は見出しまたはアンカー注記から次の見出しまたは注記までです。
+Mermaid はコメントと直後の図の行に対応します。JavaScript はアンカーコメントから
+直後の名前付き関数の閉じ括弧までを返します。関数本体の行からも工程を引けます。
+アンカーコメントはトップレベルの関数宣言の直前に置き、その関数を
+export const handlers のオブジェクトに工程 ID をキーとして登録します。
+ID と関数名が異なる場合は、たとえば {"read-version": readVersion} と書けます。
+構文、コメント、登録の照合は静的に行い、文字列やブロックコメントの中の
+擬似アンカーは無視します。
+生成図を編集した場合は BPMN から再生成してから位置を検索します。
+
+    node src/cli.mjs locate FILE.bpmn --line 11 --column 9
+    node src/cli.mjs locate FILE.mjs --id Read
+
+## 別セッションで再開する
+
+run ID と run ディレクトリを引き継ぎ、split-run next を実行します。
+calls には現在の工程に至るまでに入った Call Activity が外側から順に出ます。
+next の instruction は現在の Markdown 工程の指示、source は元の位置です。
+inputs には工程に渡す値、outputSchema には必要な回答の形、
+equalsInputs には出力を照合する入力が出ます。部分回答は partial に残ります。
+同じ待機中に next を繰り返しても応答 ID と回答内容は変わりません。
+
+照合待ちの場合も、同じ出力で対象工程と、照合に必要な入力と実行 ID を確認できます。
+
+引き継ぎをファイルで渡す場合は、まだ存在しないパスを指定します。
+
+    node src/cli.mjs split-run next RUN_ID --run-dir RUN_DIR --handoff /tmp/miku-bpmn-handoff.json
+
+ファイルには run ID、run ディレクトリ、現在の待機情報を JSON で保存します。
+指定したファイルは上書きせず、所有者だけが読み書きできる権限で作ります。
+実行状態は run ディレクトリに残ります。引き継いだ側はファイルだけを指定して
+保存済みの run を開けます。
+
+    node src/cli.mjs split-run resume /tmp/miku-bpmn-handoff.json
+
+resume は実行状態を読み、現在の応答 ID と次の工程を返します。保存時から
+状態が変わっていれば handoff.stale が true になります。保存ファイルに
+記録された回答や入力を再適用する操作は行いません。続行には出力された
+run ID、run ディレクトリ、現在の応答 ID を使います。
+
+同じ工程に戻っても、再検討前の応答 ID は失効します。保存時と同じ工程で
+`handoff.stale` が `true` の場合、`handoff.changedInputs` に追加・削除・変更された
+入力の名前が並びます。保存ファイルの `next.inputs` と再開結果の `next.inputs` を比べ、
+利用者に変更点と今回の判断材料を示します。入力が同じで一覧が空の場合も、新しい回答を受け取ります。
+
+### P90013 で再検討後に表示する例
+
+模擬ファイルの現在値は 1.2.3、最初の提案は 1.2.4 です。初回の理由は「引き継ぎ後の模擬更新を確認するため」です。
+再開した CLI の JSON を読んだエージェントが、次のように利用者へ伝えます。
+
+| 変更された入力名 | 確認の案内例 |
+| --- | --- |
+| `["proposed"]` | 現在は 1.2.3 です。前回の提案は 1.2.4、今回の提案は **1.2.5** です。引き継ぎ後の模擬更新を確認するためです。1.2.5 への更新を承認しますか？　承認・再検討・中止から選んでください。 |
+| `["proposed", "reason"]` | 現在は 1.2.3 です。前回は引き継ぎ後の模擬更新を確認するために 1.2.4 を提案しました。今回は再検討で見つかった修正も含めるため、**1.2.5** を提案します。1.2.5 への更新を承認しますか？　承認・再検討・中止から選んでください。 |
+| `[]` | 現在は 1.2.3 です。再検討後も提案は **1.2.4** で、理由も同じく引き継ぎ後の模擬更新を確認するためです。改めて 1.2.4 への更新を承認しますか？　承認・再検討・中止から選んでください。 |
+
+同じ応答 ID を再度読み取った場合は、表示済みの質問を繰り返す必要はありません。
+再検討で応答 ID が変わった場合は、今回の提案に対する回答を受け取ってから、その ID で応答します。
+
+## 同梱例を ID で開始する
+
+同梱例は BPMN ファイルのパスを調べずに、プロセス ID で開始できます。
+P00004 のような短い番号は、その親定義 P00004-00000 を選びます。
+P90013-00001 のように定義を指定することもできます。
+
+    node src/cli.mjs split-run start P00201 --run-dir /tmp/p00201-runs
+    node src/cli.mjs split-run start P00004 --run-dir /tmp/p00004-runs
+
+同梱例を ID で
+開始した場合は一覧のルートを使うので、別ディレクトリの子も参照できます。
+独自の定義は --definition-root を指定し、その直下または P00004 のような
+グループ別ディレクトリに配置します。候補が複数ある場合は .bpmn のパスを指定します。
+
+## 実行履歴を見る
+
+    node src/cli.mjs split-run history RUN_ID --run-dir RUN_DIR
+
+events は保存された操作を番号順に返します。同じ工程を再訪した場合は、
+同じキーが別の番号で現れます。親から子への移動、復帰、通過した矢印、
+部分回答の項目名、外部操作の開始と照合、終了位置を確認できます。
+回答本文や応答 ID は一覧に含めません。古い実行記録では、その時点で
+保存していた工程と矢印を legacy と表示します。履歴は定義を編集した後も
+参照できます。実行の続行には next または resume を使います。
+
+同じ履歴を Mermaid で見るには --mermaid を追加します。現在位置を黄、
+通過した工程と矢印を青で表示し、複数回実行された工程には回数を添えます。
+
+    node src/cli.mjs split-run history RUN_ID --run-dir RUN_DIR --mermaid > /tmp/run-history.mmd
+
+既定では現在のプロセスを表示します。子で待機中に親を指定すると、呼び出し元を強調します。
+終了して親へ戻った後に子の経路を
+見たい場合は --process P90013-00000 のように完全なプロセス ID を指定します。
+図は標準出力に出し、元の .mmd と実行記録は更新しません。実行開始時と
+定義が異なる場合は、経路と図の対応を保てないため図の生成を停止します。
+その場合も JSON の履歴は参照できます。

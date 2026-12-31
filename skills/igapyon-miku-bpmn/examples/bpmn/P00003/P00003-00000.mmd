@@ -1,0 +1,51 @@
+%% Generated from BPMN
+%% miku:anchor P00003-00000
+flowchart TD
+%% miku:anchor P00003-00000-start
+    n0(("利用時に気づいた改善点を伝えたい"))
+%% miku:anchor P00003-00000-task-01
+    n1["利用時の状況と望む改善を整理する"]
+%% miku:anchor P00003-00000-task-02
+    n2["開発チーム向けの題名と本文を作る"]
+%% miku:anchor P00003-00000-gateway-01
+    n3{"送付まで依頼されているか"}
+%% miku:anchor P00003-00000-draft-ready
+    n4(("文案を引き渡した"))
+%% miku:anchor P00003-00000-task-03
+    n5["送付先と文面を提示する"]
+%% miku:anchor P00003-00000-user-01
+    n6["送付先と文面を確認して送り、結果を伝える"]
+%% miku:anchor P00003-00000-gateway-02
+    n7{"利用者の回答"}
+%% miku:anchor P00003-00000-task-04
+    n8["送付結果と確認根拠を整理する"]
+%% miku:anchor P00003-00000-end
+    n9(("送付結果を報告した"))
+%% miku:anchor P00003-00000-declined
+    n10(("利用者が送付を見送った"))
+%% miku:anchor P00003-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00003-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00003-00000-flow-03
+    n2 --> n3
+%% miku:anchor P00003-00000-flow-04
+    n3 -->|"文案まで"| n4
+%% miku:anchor P00003-00000-flow-05
+    n3 -->|"送付まで"| n5
+%% miku:anchor P00003-00000-flow-06
+    n5 --> n6
+%% miku:anchor P00003-00000-flow-07
+    n6 --> n7
+%% miku:anchor P00003-00000-flow-08
+    n7 -->|"送付済み"| n8
+%% miku:anchor P00003-00000-flow-09
+    n7 -->|"文面や添付を修正して送る"| n2
+%% miku:anchor P00003-00000-flow-10
+    n7 -->|"送付を見送り"| n10
+%% miku:anchor P00003-00000-flow-11
+    n8 --> n9
+%% miku:anchor P00003-00000-flow-12
+    n7 -->|"別の窓口から送る"| n5
+%% miku:anchor P00003-00000-flow-13
+    n7 -->|"未送付を確認し同じ内容と窓口で再試行"| n6

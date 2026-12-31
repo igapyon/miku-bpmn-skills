@@ -1,0 +1,25 @@
+%% Generated from BPMN
+%% miku:anchor P00002-00002
+flowchart TD
+%% miku:anchor P00002-00002-start
+    n0(("開始"))
+%% miku:anchor P00002-00002-task-01
+    n1["公開する差分と計画を固定する"]
+%% miku:anchor P00002-00002-task-02
+    n2["evidence から PR draft を一度作る"]
+%% miku:anchor P00002-00002-task-03
+    n3["draft と計画を読み取り専用で照合する"]
+%% miku:anchor P00002-00002-task-04
+    n4["確定した計画で変更を公開し結果を確認する"]
+%% miku:anchor P00002-00002-end
+    n5(("Draft PR 公開完了"))
+%% miku:anchor P00002-00002-flow-01
+    n0 --> n1
+%% miku:anchor P00002-00002-flow-02
+    n1 --> n2
+%% miku:anchor P00002-00002-flow-03
+    n2 --> n3
+%% miku:anchor P00002-00002-flow-04
+    n3 --> n4
+%% miku:anchor P00002-00002-flow-05
+    n4 --> n5

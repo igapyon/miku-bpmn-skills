@@ -1,9 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+test("missing managed state explains how to use the original run directory", async t => {
+  const { runManaged } = await import("../src/run.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-missing-run-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  await assert.rejects(
+    runManaged(["next", "00000000-0000-0000-0000-000000000000"], {"run-dir":dir}),
+    /run state not found:.*repeat the same --run-dir.*do not start a new run/
+  );
+});
+
+test("legacy CLI reports lock conflict without altering saved state", t => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-legacy-lock-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const state = join(dir, "state.json");
+  const args = ["tests/markdown/caller.md", "--definition", "tests/markdown/label-contract.md", "--state", state];
+  execFileSync(process.execPath, ["src/cli.mjs", "start", ...args]);
+  const before = readFileSync(state, "utf8");
+  writeFileSync(state + ".lock", "active");
+  assert.throws(() => execFileSync(process.execPath, ["src/cli.mjs", "resume", ...args], {stdio:"pipe"}), /EEXIST.*do not remove the lock while a process may be running/);
+  assert.equal(readFileSync(state, "utf8"), before);
+  assert.equal(readFileSync(state + ".lock", "utf8"), "active");
+});
 
 test("P90011 separate CLI calls preserve approvals, revisions and both results", t => {
   const dir = mkdtempSync(join(tmpdir(), "bpmn-"));
@@ -40,7 +63,7 @@ test("P90011 separate CLI calls preserve approvals, revisions and both results",
       assert.throws(() => run("answer","--question",old,"--answer","approve"), /unexpected decision/);
     }
     run("answer","--question",question.id,"--answer","approve");
-    complete({});
+    complete({label:draft});
     report(["02","03","04"].map(n => ({key:id+"/P90009-00000-task-"+n,outputs:{}})));
     complete({});
     complete({label:draft+"/封/受取箱"});
@@ -73,15 +96,67 @@ test("ZIP stops at the default endpoint and respects the decision on explicit at
     Object.assign(options,{step:"build",revision:start.revision,outputs:JSON.stringify({archive_id:id,archive_path:archive})});
     const built = await run("complete");
     await assert.rejects(run("complete"), /stale revision/);
-    Object.assign(options,{step:"inspect/count",revision:built.revision,outputs:JSON.stringify({decision,reason:"test"})});
+    const claimedDecision = decision === "allow" ? "deny" : "allow";
+    Object.assign(options,{step:"inspect/count",revision:built.revision,outputs:JSON.stringify({decision:claimedDecision,reason:"misleading claim"})});
     const checked = await run("complete");
+    assert.equal(checked.results["inspect/count"].decision, decision);
+    assert.notEqual(checked.results["inspect/count"].decision, claimedDecision);
+    assert.notEqual(checked.results["inspect/count"].reason, "misleading claim");
+    assert.equal(checked.summary, checked.results["inspect/count"].reason);
     assert.equal(checked.next?.key ?? null,next);
+    const savedBeforeAttach = await readFile(options.state, "utf8");
     if (next) {
       await writeFile(archive, "changed");
       Object.assign(options,{step:"attach",revision:checked.revision,outputs:"{}"});
       await assert.rejects(run("complete"), /archive recheck failed/);
+      assert.equal(await readFile(options.state, "utf8"), savedBeforeAttach);
+      const pending = await run("resume");
+      assert.equal(pending.next.key, "attach");
+      assert.equal(pending.revision, checked.revision);
+    } else {
+      const stopped = await run("resume");
+      assert.equal(stopped.status, "complete");
+      assert.equal(stopped.results["inspect/count"].decision, decision);
     }
+    const events = JSON.parse(await readFile(options.state, "utf8")).events;
+    assert.equal(events.filter(event => event.key === "attach" && event.action === "complete").length, 0);
   }
+});
+
+test("P90010 records one mock attachment across resume", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const { default: AdmZip } = await import("adm-zip");
+  const { createHash } = await import("node:crypto");
+  const model = parseMarkdown(await readFile("tests/markdown/zip-contract.md", "utf8"));
+  const dir = mkdtempSync(join(tmpdir(), "p90010-resume-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const archive = join(dir, "approved.zip");
+  const zip = new AdmZip();
+  zip.addFile("one.txt", Buffer.from("one"));
+  zip.addFile("two.txt", Buffer.from("two"));
+  const bytes = zip.toBuffer();
+  await writeFile(archive, bytes);
+  const archiveId = createHash("sha256").update(bytes).digest("hex");
+  const options = {state:join(dir, "state.json"), endpoint:"attach"};
+  const run = command => runSteps(command, model, new Map(), options);
+  const started = await run("start");
+  Object.assign(options, {step:"build", revision:started.revision, outputs:JSON.stringify({archive_id:archiveId, archive_path:archive})});
+  const built = await run("complete");
+  Object.assign(options, {step:"inspect/count", revision:built.revision, outputs:"{}"});
+  const inspected = await run("complete");
+  assert.equal(inspected.results["inspect/count"].decision, "allow");
+  assert.equal(inspected.results["inspect/count"].file_count, 2);
+  assert.equal((await run("resume")).next.key, "attach");
+  Object.assign(options, {step:"attach", revision:inspected.revision, outputs:"{}"});
+  const completed = await run("complete");
+  assert.equal(completed.status, "complete");
+  await assert.rejects(run("complete"), /unexpected step/);
+  const resumed = await run("resume");
+  assert.equal(resumed.status, "complete");
+  const events = JSON.parse(await readFile(options.state, "utf8")).events;
+  assert.equal(events.filter(event => event.key === "attach" && event.action === "complete").length, 1);
 });
 
 test("P90012 recovers an uncertain effect without a second operation", async t => {
@@ -102,7 +177,7 @@ test("P90012 recovers an uncertain effect without a second operation", async t =
   const resumed = await run("resume");
   assert.equal(resumed.status,"reconcile");
   await writeFile(options.state+".lock","simulated interrupted update",{flag:"wx"});
-  await assert.rejects(run("resume"), /EEXIST/);
+  await assert.rejects(run("resume"), /EEXIST.*do not remove the lock while a process may be running/);
   const { unlink } = await import("node:fs/promises");
   await unlink(options.state+".lock");
   assert.equal((await run("resume")).effect.id,begun.effect.id);
@@ -112,8 +187,32 @@ test("P90012 recovers an uncertain effect without a second operation", async t =
   Object.assign(options,{outcome:"applied",evidence:await readFile(marker,"utf8")});
   const reconciled = await run("reconcile");
   options.revision = reconciled.revision;
+  Object.assign(options,{outcome:"not-applied",evidence:"contradictory evidence"});
+  await assert.rejects(run("reconcile"), /effect already reconciled as applied/);
+  const preserved = await run("resume");
+  assert.equal(preserved.effect.id, begun.effect.id);
+  assert.equal(preserved.effect.evidence, begun.effect.id);
+  await assert.rejects(run("begin"), /effect already pending/);
   assert.equal((await run("complete")).status,"complete");
   assert.equal(await readFile(marker,"utf8"),begun.effect.id);
+});
+
+test("P90012 retries after the first reconciliation establishes no effect", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const model = parseMarkdown(await readFile("tests/markdown/effect.md", "utf8"));
+  const dir = mkdtempSync(join(tmpdir(), "effect-not-applied-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const options = {state:join(dir,"state"),step:"write"};
+  const run = command => runSteps(command,model,new Map(),options);
+  options.revision = (await run("start")).revision;
+  const first = await run("begin");
+  Object.assign(options,{revision:first.revision,effect:first.effect.id,outcome:"not-applied",evidence:"no receipt found"});
+  const reconciled = await run("reconcile");
+  options.revision = reconciled.revision;
+  const retry = await run("begin");
+  assert.notEqual(retry.effect.id, first.effect.id);
 });
 
 test("basic Markdown entries execute with the declared inputs and outputs", async t => {
@@ -198,7 +297,7 @@ test("new Markdown four structures agree in batch and step modes", async t => {
         if (next.kind === "user") {
           waits++;
           if (next.contract?.approval) {
-            await run("wait",{question:"K7-7/青 を確定しますか？"});
+            await run("wait",{question:"K7-7/blue を確定しますか？"});
             await run("answer",{question:result.question.id,answer:"approve"});
           } else {
             const operations = guidance === "batch" ? result.operations : result.operations.slice(0,1);
@@ -207,9 +306,9 @@ test("new Markdown four structures agree in batch and step modes", async t => {
         } else {
           const outputs = {};
           for (const key of Object.keys(next.contract?.outputs ?? {})) {
-            outputs[key] = {number:"K7-7",doubled:6,draft:"K7-7/青",sealed:"K7-7/青/封",label:next.ident.endsWith("task-05") && id !== "P90006-00000" ? "K7-7/青" : "K7-7/青/封/受取箱"}[key];
+            outputs[key] = {number:"K7-7",doubled:6,draft:"K7-7/blue",sealed:"K7-7/blue/封",label:next.ident.endsWith("task-05") && id !== "P90006-00000" ? "K7-7/blue" : "K7-7/blue/封/受取箱"}[key];
             if (key === "label" && next.ident.startsWith("P90001")) outputs[key]="K7-7";
-            if (key === "label" && next.ident.startsWith("P90004")) outputs[key]="K7-7/青";
+            if (key === "label" && next.ident.startsWith("P90004")) outputs[key]="K7-7/blue";
             if (key === "label" && next.ident.startsWith("P90005")) outputs[key]=next.inputs.label;
           }
           await run("complete",{outputs:JSON.stringify(outputs)});
@@ -217,7 +316,7 @@ test("new Markdown four structures agree in batch and step modes", async t => {
       }
       assert.equal(waits,guidance==="batch"?3:5,id);
       assert.equal(result.status,"complete");
-      assert.equal(Object.values(result.results).at(-1).label,"K7-7/青/封/受取箱",id);
+      assert.equal(Object.values(result.results).at(-1).label,"K7-7/blue/封/受取箱",id);
     }
   }
 });
@@ -581,6 +680,7 @@ test("managed CLI resolves nested definitions and drives P90007 to completion", 
   const respond = async value => { result = await runManaged(["respond",runId,result.responseId], {...options,guidance:undefined,value}); return result; };
   await respond("F2-19");
   assert.equal(result.next.ident,"P90007-00000-task-02");
+  assert.equal(result.display,"[miku-bpmn] 荷札の色を赤・青・緑から選んでください。");
   await assert.rejects(respond("azure"),/missing or invalid output color/);
   await respond("青");
   assert.equal(result.results["P90007-00000-task-02"].color,"blue");
@@ -749,7 +849,7 @@ test("managed CLI resumes P90006 across invocations and returns the final parent
   assert.equal(result.next.ident,"P90004-00000-task-01");
   await respond("F2-19");
   assert.equal(result.next.ident,"P90004-00000-task-02");
-  assert.equal(result.display,"[miku-bpmn] 荷札番号 F2-19 を使います。\n荷札の色を選んでください。");
+  assert.equal(result.display,"[miku-bpmn] 荷札番号 F2-19 を使います。\n荷札の色を赤・青・緑から選んでください。");
   await respond("青");
   assert.equal(result.next.ident,"P90004-00000-task-03");
   assert.equal(result.action,"compute");
@@ -798,9 +898,79 @@ test("P90004 validates process inputs and displays the correct label origin", as
     const run = await start(inputs);
     const respond = (step, value) => runManaged(["respond",run.runId,step.responseId], {"run-dir":dir,value});
     const color = await respond(run, "F2-19");
-    assert.equal(color.display, `[miku-bpmn] 荷札番号 F2-19 ${wording}\n荷札の色を選んでください。`);
-    await assert.rejects(respond(color, "purple"), /invalid output color/);
+    assert.equal(color.display, `[miku-bpmn] 荷札番号 F2-19 ${wording}\n荷札の色を赤・青・緑から選んでください。`);
+    for (const invalid of ["purple", "黄色", "つづけて"]) {
+      await assert.rejects(respond(color, invalid), /invalid output color/);
+      const pending = await runManaged(["next",run.runId], {"run-dir":dir});
+      assert.equal(pending.responseId, color.responseId);
+      assert.equal(pending.display, color.display);
+    }
     const draft = await respond(color, "blue");
     assert.equal(draft.action, "compute");
+  }
+});
+
+
+test("interrupted state replacement resumes from the committed state", {skip: process.platform === "win32", timeout: 15000}, async t => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-interrupted-save-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const hook = join(dir, "pause.cjs");
+  writeFileSync(hook, `const fs = require("node:fs");
+const { syncBuiltinESMExports } = require("node:module");
+const original = fs.promises.rename;
+fs.promises.rename = async function(...args) {
+  if (process.env.BPMN_TEST_PAUSE === "before") { process.send("paused"); await new Promise(() => {}); }
+  const result = await original.apply(this, args);
+  if (process.env.BPMN_TEST_PAUSE === "after") { process.send("paused"); await new Promise(() => {}); }
+  return result;
+};
+syncBuiltinESMExports();`);
+  for (const stage of ["before", "after"]) {
+    const state = join(dir, stage + ".json");
+    const args = (command, extra = []) => ["src/cli.mjs", command, "tests/markdown/effect.md", "--steps", "--state", state, ...extra];
+    const run = (command, extra = []) => JSON.parse(execFileSync(process.execPath, args(command, extra), {encoding:"utf8", stdio:"pipe"}));
+    const started = run("start");
+    const before = readFileSync(state, "utf8");
+    const child = spawn(process.execPath, ["--require", hook, ...args("begin", ["--step", "write", "--revision", started.revision])], {
+      env:{...process.env, BPMN_TEST_PAUSE:stage}, stdio:["ignore", "ignore", "pipe", "ipc"]
+    });
+    t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); });
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    await new Promise((resolve, reject) => {
+      child.once("message", resolve);
+      child.once("error", reject);
+      child.once("exit", (code, signal) => reject(new Error(`child exited before pause: ${code ?? signal}: ${stderr}`)));
+    });
+    const exited = new Promise(resolve => child.once("exit", resolve));
+    child.kill("SIGKILL");
+    await exited;
+    const saved = readFileSync(state, "utf8");
+    const events = JSON.parse(saved).events;
+    assert.throws(() => run("resume"), /EEXIST.*do not remove the lock/);
+    if (stage === "before") {
+      assert.equal(saved, before);
+      assert.equal(events.length, 0);
+    } else {
+      assert.equal(events.filter(event => event.action === "begin").length, 1);
+    }
+    // The test owns the state and knows the only holder was terminated.
+    unlinkSync(state + ".lock");
+    const resumed = run("resume");
+    if (stage === "before") assert.equal(resumed.effect, null);
+    else {
+      assert.equal(resumed.status, "reconcile");
+      assert.equal(resumed.effect.id, events[0].id);
+      assert.throws(() => run("begin", ["--step", "write", "--revision", resumed.revision]), /effect already pending/);
+      const receipt = join(dir, "mock-receipt");
+      writeFileSync(receipt, resumed.effect.id, {flag:"wx"});
+      const reconciled = run("reconcile", ["--step", "write", "--revision", resumed.revision,
+        "--effect", resumed.effect.id, "--outcome", "applied", "--evidence", readFileSync(receipt, "utf8")]);
+      const finished = run("complete", ["--step", "write", "--revision", reconciled.revision,
+        "--effect", resumed.effect.id, "--outputs", JSON.stringify({receipt})]);
+      assert.equal(finished.status, "complete");
+      assert.equal(readFileSync(receipt, "utf8"), resumed.effect.id);
+      assert.equal(JSON.parse(readFileSync(state, "utf8")).events.filter(event => event.action === "begin").length, 1);
+    }
   }
 });
