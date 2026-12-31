@@ -1,0 +1,33 @@
+%% Generated from BPMN
+%% miku:anchor P00201-00000
+flowchart TD
+%% miku:anchor P00201-00000-start
+    n0(("同梱外部 Agent Skills の確認を依頼"))
+%% miku:anchor P00201-00000-task-01
+    n1["同梱対象の固定コミットを上流と照合する"]
+%% miku:anchor P00201-00000-gateway-01
+    n2{"更新確認の結果"}
+%% miku:anchor P00201-00000-task-02
+    n3["更新を取り込み配布 ZIP を検査する"]
+%% miku:anchor P00201-00000-call-00002
+    n4[["版数付きの変更をリリースし次のブランチを開始する"]]
+%% miku:anchor P00201-00000-end-no-update
+    n5(("更新なし"))
+%% miku:anchor P00201-00000-end-inconclusive
+    n6(("更新判定を保留"))
+%% miku:anchor P00201-00000-end-released
+    n7(("更新をリリースして次の作業ブランチを確認"))
+%% miku:anchor P00201-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00201-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00201-00000-flow-03
+    n2 -->|"確認完了・更新なし"| n5
+%% miku:anchor P00201-00000-flow-04
+    n2 -->|"確認完了・更新あり"| n3
+%% miku:anchor P00201-00000-flow-05
+    n2 -->|"確認が不完全または入力に変更"| n6
+%% miku:anchor P00201-00000-flow-06
+    n3 --> n4
+%% miku:anchor P00201-00000-flow-07
+    n4 --> n7

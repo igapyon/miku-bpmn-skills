@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00001-00002"
+                  targetNamespace="https://example.org/miku-bpmn/P00001/P00001-00002">
+  <bpmn:process id="P00001-00002" name="Agent Skill の初稿を作る" isExecutable="false">
+    <bpmn:startEvent id="P00001-00002-start" name="開始"/>
+    <bpmn:task id="P00001-00002-task-01" name="作業先を確認する"/>
+    <bpmn:task id="P00001-00002-task-02" name="規約に沿った初稿を作成する"/>
+    <bpmn:task id="P00001-00002-task-03" name="成果物間の整合を確認する"/>
+    <bpmn:endEvent id="P00001-00002-end" name="初稿完成"/>
+    <bpmn:sequenceFlow id="P00001-00002-flow-01" sourceRef="P00001-00002-start" targetRef="P00001-00002-task-01"/>
+    <bpmn:sequenceFlow id="P00001-00002-flow-02" sourceRef="P00001-00002-task-01" targetRef="P00001-00002-task-02"/>
+    <bpmn:sequenceFlow id="P00001-00002-flow-03" sourceRef="P00001-00002-task-02" targetRef="P00001-00002-task-03"/>
+    <bpmn:sequenceFlow id="P00001-00002-flow-04" sourceRef="P00001-00002-task-03" targetRef="P00001-00002-end"/>
+  </bpmn:process>
+</bpmn:definitions>

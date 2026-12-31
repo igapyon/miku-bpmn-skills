@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_P00002-00001" targetNamespace="https://example.org/miku-bpmn/P00002/P00002-00001">
+  <bpmn:process id="P00002-00001" name="版数付き変更を準備して commit する" isExecutable="false">
+    <bpmn:startEvent id="P00002-00001-start" name="開始"/>
+    <bpmn:task id="P00002-00001-task-01" name="repository、branch、変更、版数規約を確認する"/>
+    <bpmn:task id="P00002-00001-task-02" name="版数候補を検証する"/>
+    <bpmn:task id="P00002-00001-task-03" name="版数の正本と関連参照を揃える"/>
+    <bpmn:task id="P00002-00001-task-04" name="bundle を生成して内容を確認する"/>
+    <bpmn:task id="P00002-00001-task-05" name="差分を確認してコミットする"/>
+    <bpmn:endEvent id="P00002-00001-end" name="版数付き commit 完了"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-01" sourceRef="P00002-00001-start" targetRef="P00002-00001-task-01"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-02" sourceRef="P00002-00001-task-01" targetRef="P00002-00001-task-02"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-03" sourceRef="P00002-00001-task-02" targetRef="P00002-00001-task-03"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-04" sourceRef="P00002-00001-task-03" targetRef="P00002-00001-task-04"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-05" sourceRef="P00002-00001-task-04" targetRef="P00002-00001-task-05"/>
+    <bpmn:sequenceFlow id="P00002-00001-flow-06" sourceRef="P00002-00001-task-05" targetRef="P00002-00001-end"/>
+  </bpmn:process>
+</bpmn:definitions>

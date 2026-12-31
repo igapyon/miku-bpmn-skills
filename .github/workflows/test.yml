@@ -46,11 +46,4 @@ jobs:
           version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
           archive="bundle/igapyon-miku-bpmn-skills-$version.zip"
           test -s "$archive"
-          extracted="$(mktemp -d)"
-          trap 'rm -rf "$extracted"' EXIT
-          unzip -q "$archive" -d "$extracted"
-          diff -qr --exclude=miku-bpmn.mjs skills/igapyon-miku-bpmn "$extracted/skills/igapyon-miku-bpmn"
-          test -s "$extracted/skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs"
-          for file in README.md LICENSE TODO.md package.json docs/miku-soft-reference.md; do
-            cmp "$file" "$extracted/$file"
-          done
+          bash scripts/verify-skill-bundle.sh "$archive"

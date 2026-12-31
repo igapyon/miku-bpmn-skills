@@ -29,7 +29,7 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 
 1. Follow the [process discovery guidance](references/process-mining.md). Read the miku-daybook activities selected by the user and any related tasks. Use activities to identify the work actually done, its order, decision points, and results. Distinguish work observed in an activity from proposals recorded there. Use task records for the job's purpose, completion conditions, and reported progress or remaining work. Identify plans and status from task records as such, and label any inferences made during discovery.
 2. Present a reusable process candidate in the conversation with its purpose, required inputs, tasks, decision criteria, outputs, and completion conditions. Link to the supporting activities and any related tasks used, and identify the evidence for any inferred step. If several activities describe the same work, show shared steps and meaningful differences.
-3. Save a definition when the user asks to save it or adopts the candidate as a definition. When the project and daybook roots are separate, omit links and paths to daybook records from the saved definition and other project-facing text. Record the link to the saved definition in the daybook activity using the daybook workflow. Preserve existing task IDs when editing. In a new draft, use one Markdown file per process unless the user has specified another format. When including BPMN XML, put it in one labeled XML code block and refer to its task IDs from the written instructions. Use the BPMN model for ordering and branching and the instructions for task behavior. Ask for clarification if they conflict.
+3. Save a definition when the user asks to save it or adopts the candidate as a definition. When the project and daybook roots are separate, omit links and paths to daybook records from the saved definition and other project-facing text. Record the link to the saved definition in the daybook activity using the daybook workflow. Preserve existing task IDs when editing. For a new definition, default to the split-v1 format used in the bundled examples unless the user specifies another format. Keep the BPMN and Markdown files next to each other with the same base name, refer to the BPMN element IDs from the Markdown, and generate the Mermaid diagram from the BPMN. Use the BPMN model for ordering and branching and the instructions for task behavior. Ask for clarification if they conflict.
 
 ## Assemble and present a parent Process
 
@@ -38,6 +38,32 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 3. Present the parent Process before execution. Show its purpose, the ordered Call Activities and their referenced definitions, the input and output mappings, and any unresolved inputs. A readable Markdown outline is sufficient for the preview. A request to assemble or revise the parent Process ends with the preview.
 
 ## Run a Process
+
+For a split-v1 definition, use the adjacent BPMN and Markdown files. Start with
+`node scripts/miku-bpmn.mjs split-run start PROCESS_ID --run-dir DIR --work-dir DIR`.
+Use a .bpmn path for custom files. When a custom BPMN import refers to a sibling
+directory, pass --definition-root with the shared definition directory at start. Use the same run directory with `split-run next RUN_ID` and
+`split-run respond RUN_ID RESPONSE_ID --value VALUE`. Repeat `--run-dir DIR` on both commands. Use the current instruction, source, inputs, and output schema returned by `next`.
+
+On handoff, use `calls` to recover the chain of parent steps and check the
+Markdown source when more context is needed. Use next --handoff FILE to save
+a handoff snapshot when passing the run through a temporary file. Open it with
+split-run resume FILE and use the current response ID returned by the command. If `handoff.stale` is true, check the current waiting step. When it is the same
+User Task, compare the saved and current `next.inputs` using `handoff.changedInputs`
+when available. Label the previous and current proposals, explain any change in the reason,
+and ask for a fresh answer to the current proposal even if the inputs are identical.
+Follow the [resumption guide](references/process-execution.md#resume-from-the-result)
+to distinguish a repeated read from a new decision.
+Collect a person's actual answer at a User Task. For structured
+answers, follow the step output contract and use --partial for confirmed fields
+when the person has answered only part of the question. Set --stop-after at start when the requested scope ends at a specific step.
+Use the full process ID and step ID joined by # for a step inside a child Process. Execute Service Tasks
+with `--allow-handlers` only for trusted local code. If the run reports
+`reconcile_required`, use `split-run reconcile RUN_ID RESPONSE_ID --allow-handlers`
+to check the recorded operation before another attempt. Use `locate FILE --id ID`
+to find corresponding source anchors and `mermaid FILE.bpmn --check` to check the figure.
+The P90013 split example uses a disposable working directory and a mock version.json.
+
 
 For a saved definition marked markdown-v2, use the [Markdown CLI guide](references/markdown-format.md) and drive supported sequential steps with the bundled CLI. Use the returned step and actual evidence to decide what to execute, ask or report. Keep internal JSON out of user messages.
 

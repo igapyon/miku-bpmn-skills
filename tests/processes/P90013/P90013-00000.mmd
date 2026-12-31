@@ -1,0 +1,35 @@
+%% Generated from BPMN
+%% miku:anchor P90013-00000
+flowchart TD
+%% miku:anchor Start
+    n0(("開始"))
+%% miku:anchor Read
+    n1["版数取得"]
+%% miku:anchor Propose
+    n2["版数を提案"]
+%% miku:anchor Review
+    n3["利用者に確認"]
+%% miku:anchor Route
+    n4{"回答"}
+%% miku:anchor Write
+    n5["版数更新"]
+%% miku:anchor Done
+    n6(("完了"))
+%% miku:anchor Cancelled
+    n7(("中止"))
+%% miku:anchor Begin
+    n0 --> n1
+%% miku:anchor Loaded
+    n1 --> n2
+%% miku:anchor Proposed
+    n2 --> n3
+%% miku:anchor Reviewed
+    n3 --> n4
+%% miku:anchor FlowApprove
+    n4 -->|"approve"| n5
+%% miku:anchor FlowRevise
+    n4 -->|"revise"| n2
+%% miku:anchor FlowCancel
+    n4 -->|"cancel"| n7
+%% miku:anchor Updated
+    n5 --> n6

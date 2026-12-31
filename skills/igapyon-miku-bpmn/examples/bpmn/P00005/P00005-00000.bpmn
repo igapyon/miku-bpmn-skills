@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_P00005-00000"
+                  targetNamespace="https://example.org/miku-bpmn/P00005/P00005-00000">
+  <bpmn:process id="P00005-00000" name="修正対応を計画する" isExecutable="false">
+    <bpmn:startEvent id="P00005-00000-start" name="課題への対応を計画したい"/>
+    <bpmn:task id="P00005-00000-draft" name="対応順と実行担当を計画する"/>
+    <bpmn:exclusiveGateway id="P00005-00000-detail" name="指定のモデルで詳細検討できるか" gatewayDirection="Diverging" default="P00005-00000-flow-04"/>
+    <bpmn:task id="P00005-00000-analyze" name="指定のモデルで計画案を検討する"/>
+    <bpmn:exclusiveGateway id="P00005-00000-merge" gatewayDirection="Converging"/>
+    <bpmn:task id="P00005-00000-present" name="担当を明記した計画案を返す"/>
+    <bpmn:endEvent id="P00005-00000-end" name="計画案を提示した"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-01" sourceRef="P00005-00000-start" targetRef="P00005-00000-draft"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-02" sourceRef="P00005-00000-draft" targetRef="P00005-00000-detail"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-03" name="依頼があり条件が揃っている" sourceRef="P00005-00000-detail" targetRef="P00005-00000-analyze">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00005-00000-draft.runDetail == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00005-00000-flow-04" name="依頼がないか条件が揃っていない" sourceRef="P00005-00000-detail" targetRef="P00005-00000-merge"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-05" sourceRef="P00005-00000-analyze" targetRef="P00005-00000-merge"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-06" sourceRef="P00005-00000-merge" targetRef="P00005-00000-present"/>
+    <bpmn:sequenceFlow id="P00005-00000-flow-07" sourceRef="P00005-00000-present" targetRef="P00005-00000-end"/>
+  </bpmn:process>
+</bpmn:definitions>

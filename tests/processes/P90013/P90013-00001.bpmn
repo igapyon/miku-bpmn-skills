@@ -1,0 +1,13 @@
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:miku-bpmn:examples">
+  <bpmn:process id="P90013-00001">
+    <bpmn:startEvent id="Start" name="開始"/>
+    <bpmn:task id="Prepare" name="目的を確認"/>
+    <bpmn:callActivity id="UpdateVersion" name="模擬の版数更新" calledElement="P90013-00000"/>
+    <bpmn:task id="Summarize" name="子の結果を報告"/>
+    <bpmn:endEvent id="Done" name="完了"/>
+    <bpmn:sequenceFlow id="Begin" sourceRef="Start" targetRef="Prepare"/>
+    <bpmn:sequenceFlow id="Prepared" sourceRef="Prepare" targetRef="UpdateVersion"/>
+    <bpmn:sequenceFlow id="Returned" sourceRef="UpdateVersion" targetRef="Summarize"/>
+    <bpmn:sequenceFlow id="Reported" sourceRef="Summarize" targetRef="Done"/>
+  </bpmn:process>
+</bpmn:definitions>

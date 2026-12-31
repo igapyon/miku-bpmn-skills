@@ -85,9 +85,18 @@ export async function runManaged(args, options) {
   const run = start ? randomUUID() : target;
   if (!/^[0-9a-f-]{36}$/.test(run)) throw new Error("invalid run ID");
   const state = join(directory, run + ".json");
-  const metadata = start
-    ? { root: resolve(options["definition-root"] ?? "."), id: /^P[0-9]{5}$/.test(target) ? target + "-00000" : target }
-    : JSON.parse(await readFile(state, "utf8")).managed;
+  let metadata;
+  if (start) {
+    metadata = { root: resolve(options["definition-root"] ?? "."), id: /^P[0-9]{5}$/.test(target) ? target + "-00000" : target };
+  } else {
+    let saved;
+    try { saved = await readFile(state, "utf8"); }
+    catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      throw new Error(`run state not found: ${state}. If start used --run-dir, repeat the same --run-dir; do not start a new run to recover.`, {cause:error});
+    }
+    metadata = JSON.parse(saved).managed;
+  }
   if (!metadata) throw new Error("not a managed run");
   if (metadata.files && options.definition?.length) throw new Error("run already has a saved definition list");
   const paths = metadata.files ? new Map(metadata.files) : explicitPaths(options.definition);

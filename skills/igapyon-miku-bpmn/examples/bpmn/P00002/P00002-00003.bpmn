@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_P00002-00003" targetNamespace="https://example.org/miku-bpmn/P00002/P00002-00003">
+  <bpmn:process id="P00002-00003" name="Draft PR を review して merge する" isExecutable="false">
+    <bpmn:startEvent id="P00002-00003-start" name="開始"/>
+    <bpmn:userTask id="P00002-00003-task-01" name="Draft PR を確認して Ready for Review にする"/>
+    <bpmn:userTask id="P00002-00003-task-02" name="Merge pull request と Confirm merge を行う"/>
+    <bpmn:userTask id="P00002-00003-task-03" name="マージ後の公開ブランチの扱いを決める"/>
+    <bpmn:task id="P00002-00003-task-04" name="対象 PR のマージ結果と merge commit SHA を確認する"/>
+    <bpmn:endEvent id="P00002-00003-end" name="PR のマージと merge commit SHA を確認"/>
+    <bpmn:sequenceFlow id="P00002-00003-flow-01" sourceRef="P00002-00003-start" targetRef="P00002-00003-task-01"/>
+    <bpmn:sequenceFlow id="P00002-00003-flow-02" sourceRef="P00002-00003-task-01" targetRef="P00002-00003-task-02"/>
+    <bpmn:sequenceFlow id="P00002-00003-flow-03" sourceRef="P00002-00003-task-02" targetRef="P00002-00003-task-03"/>
+    <bpmn:sequenceFlow id="P00002-00003-flow-04" sourceRef="P00002-00003-task-03" targetRef="P00002-00003-task-04"/>
+    <bpmn:sequenceFlow id="P00002-00003-flow-05" sourceRef="P00002-00003-task-04" targetRef="P00002-00003-end"/>
+  </bpmn:process>
+</bpmn:definitions>

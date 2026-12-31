@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_P00006-00002"
+                  targetNamespace="https://example.org/miku-bpmn/P00006/P00006-00002">
+  <bpmn:process id="P00006-00002" name="Markdown の記述と根拠を照合する" isExecutable="false">
+    <bpmn:startEvent id="P00006-00002-start" name="対象と観点を受け取った"/>
+    <bpmn:task id="P00006-00002-inspect" name="Markdown の記述と根拠を照合する"/>
+    <bpmn:task id="P00006-00002-report" name="根拠と指摘を返す"/>
+    <bpmn:endEvent id="P00006-00002-end" name="観点別の結果を提示した"/>
+    <bpmn:sequenceFlow id="P00006-00002-flow-01" sourceRef="P00006-00002-start" targetRef="P00006-00002-inspect"/>
+    <bpmn:sequenceFlow id="P00006-00002-flow-02" sourceRef="P00006-00002-inspect" targetRef="P00006-00002-report"/>
+    <bpmn:sequenceFlow id="P00006-00002-flow-03" sourceRef="P00006-00002-report" targetRef="P00006-00002-end"/>
+  </bpmn:process>
+</bpmn:definitions>

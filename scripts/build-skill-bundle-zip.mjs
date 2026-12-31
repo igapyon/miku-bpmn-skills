@@ -14,7 +14,7 @@ const skill = "skills/igapyon-miku-bpmn";
 const skillRoot = path.join(root, skill);
 const output = path.join(root, "bundle");
 const zipName = `igapyon-miku-bpmn-skills-${version}.zip`;
-const bundleFiles = ["README.md", "LICENSE", "TODO.md", "package.json", "docs/miku-soft-reference.md"];
+const bundleFiles = ["README.md", "LICENSE", "TODO.md", "package.json", "docs/miku-soft-reference.md", "docs/process-file-format.md"];
 const excluded = new Set([".DS_Store", ".git", "node_modules"]);
 const skillScratch = new Set([".codex", "tmp", "output", "state"]);
 
@@ -42,7 +42,19 @@ try {
   for (const file of bundleFiles) {
     const destination = path.join(contents, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(root, file), destination);
+    const source = path.join(root, file);
+    if (file === "README.md") {
+      const readme = fs.readFileSync(source, "utf8")
+        .replace("](docs/process-design.md)", "](https://github.com/igapyon/miku-bpmn-skills/blob/devel/docs/process-design.md)");
+      fs.writeFileSync(destination, readme);
+    } else if (file === "docs/process-file-format.md") {
+      const guide = fs.readFileSync(source, "utf8")
+        .replaceAll("node src/cli.mjs", `node ${skill}/scripts/miku-bpmn.mjs`)
+        .replaceAll("tests/processes", `${skill}/examples/split`);
+      fs.writeFileSync(destination, guide);
+    } else {
+      fs.copyFileSync(source, destination);
+    }
   }
 
   fs.cpSync(skillRoot, path.join(contents, skill), {
@@ -55,7 +67,20 @@ try {
     },
   });
 
-  execFileSync(process.execPath, [path.join(root, "scripts/build-cli.mjs"), path.join(contents, skill, "scripts/miku-bpmn.mjs")], { stdio: "inherit" });
+  fs.cpSync(
+    path.join(root, "tests/processes/P90013"),
+    path.join(contents, skill, "examples", "split", "P90013"),
+    { recursive: true }
+  );
+
+  const bundledCli = path.join(contents, skill, "scripts/miku-bpmn.mjs");
+  execFileSync(process.execPath, [path.join(root, "scripts/build-cli.mjs"), bundledCli], { stdio: "inherit" });
+  for (const directory of ["bpmn", "split"]) {
+    const result = execFileSync(process.execPath, [
+      bundledCli, "split-check", path.join(contents, skill, "examples", directory)
+    ], { encoding: "utf8" });
+    console.log("Checked " + JSON.parse(result).definitions + " definitions in examples/" + directory);
+  }
 
   const zipPath = path.join(temporary, zipName);
   execFileSync("zip", ["-X", "-qr", zipPath, ...bundleFiles, "skills"], {

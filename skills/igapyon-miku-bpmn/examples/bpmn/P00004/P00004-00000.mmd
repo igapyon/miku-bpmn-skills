@@ -1,0 +1,31 @@
+%% Generated from BPMN
+%% miku:anchor P00004-00000
+flowchart TD
+%% miku:anchor P00004-00000-start
+    n0(("仕様を検討したい"))
+%% miku:anchor P00004-00000-draft
+    n1["期待する動作と対象範囲を整理する"]
+%% miku:anchor P00004-00000-detail
+    n2{"指定のモデルで詳細検討できるか"}
+%% miku:anchor P00004-00000-analyze
+    n3["指定のモデルで論点を検討する"]
+%% miku:anchor P00004-00000-merge
+    n4{"P00004-00000-merge"}
+%% miku:anchor P00004-00000-present
+    n5["仕様案と未決事項を返す"]
+%% miku:anchor P00004-00000-end
+    n6(("仕様案を提示した"))
+%% miku:anchor P00004-00000-flow-01
+    n0 --> n1
+%% miku:anchor P00004-00000-flow-02
+    n1 --> n2
+%% miku:anchor P00004-00000-flow-03
+    n2 -->|"依頼があり条件が揃っている"| n3
+%% miku:anchor P00004-00000-flow-04
+    n2 -->|"依頼がないか条件が揃っていない"| n4
+%% miku:anchor P00004-00000-flow-05
+    n3 --> n4
+%% miku:anchor P00004-00000-flow-06
+    n4 --> n5
+%% miku:anchor P00004-00000-flow-07
+    n5 --> n6

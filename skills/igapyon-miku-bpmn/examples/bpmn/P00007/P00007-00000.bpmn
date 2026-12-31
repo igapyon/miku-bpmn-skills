@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_P00007-00000"
+                  targetNamespace="https://example.org/miku-bpmn/P00007/P00007-00000">
+  <bpmn:process id="P00007-00000" name="版数付きソフトウェアをリリースする" isExecutable="false">
+    <bpmn:startEvent id="P00007-00000-start" name="リリースの依頼を受けた"/>
+    <bpmn:task id="P00007-00000-prepare" name="対象版の変更を検証してコミットする"/>
+    <bpmn:task id="P00007-00000-pr" name="作業ブランチを push し、PR を用意する"/>
+    <bpmn:userTask id="P00007-00000-merge" name="PR をレビューしてマージする"/>
+    <bpmn:task id="P00007-00000-target" name="マージ結果とタグの参照先を確定する"/>
+    <bpmn:exclusiveGateway id="P00007-00000-route" name="公開に人の操作が必要か" gatewayDirection="Diverging"/>
+    <bpmn:userTask id="P00007-00000-manual" name="割り当てられたタグ作成・公開操作を行う"/>
+    <bpmn:task id="P00007-00000-publish" name="既定の公開手順を進める"/>
+    <bpmn:exclusiveGateway id="P00007-00000-join" gatewayDirection="Converging"/>
+    <bpmn:task id="P00007-00000-verify" name="タグと公開結果をリリースコミットに照合する"/>
+    <bpmn:task id="P00007-00000-next" name="マージ先を取得し次の作業ブランチに切り替える"/>
+    <bpmn:endEvent id="P00007-00000-end" name="公開と次の作業ブランチを確認した"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-01" sourceRef="P00007-00000-start" targetRef="P00007-00000-prepare"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-02" sourceRef="P00007-00000-prepare" targetRef="P00007-00000-pr"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-03" sourceRef="P00007-00000-pr" targetRef="P00007-00000-merge"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-04" sourceRef="P00007-00000-merge" targetRef="P00007-00000-target"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-05" sourceRef="P00007-00000-target" targetRef="P00007-00000-route"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-06" name="人に割り当てられた公開操作が残っている" sourceRef="P00007-00000-route" targetRef="P00007-00000-manual">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00007-00000-target.manualRequired == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00007-00000-flow-07" name="人に割り当てられた公開操作が残っていない" sourceRef="P00007-00000-route" targetRef="P00007-00000-publish">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">P00007-00000-target.manualRequired == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="P00007-00000-flow-08" sourceRef="P00007-00000-manual" targetRef="P00007-00000-join"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-09" sourceRef="P00007-00000-publish" targetRef="P00007-00000-join"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-10" sourceRef="P00007-00000-join" targetRef="P00007-00000-verify"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-11" sourceRef="P00007-00000-verify" targetRef="P00007-00000-next"/>
+    <bpmn:sequenceFlow id="P00007-00000-flow-12" sourceRef="P00007-00000-next" targetRef="P00007-00000-end"/>
+  </bpmn:process>
+</bpmn:definitions>

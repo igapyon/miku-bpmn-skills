@@ -39,6 +39,17 @@ P00002 は miku-soft の Release 手順です。Codex が版数更新から Draf
 
 Codex は activity から実際の順序と判断を読み、関連する task から目的と完了条件を補って候補を示します。採用した候補はプロセス定義として保存できます。
 
+## 分割形式
+
+同梱プロセスは BPMN、Markdown、Mermaid を同じ基底名で管理します。自動処理が必要な定義には JavaScript を添えます。
+配布 ZIP の展開先で、同梱例を ID で開始できます。
+
+```sh
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start P00004 --run-dir /tmp/p00004-runs
+```
+
+[分割形式と P90013 の実行手順](docs/process-file-format.md) を参照してください。
+
 ## 同梱例
 
 <!-- BEGIN GENERATED EXAMPLE LIST -->
@@ -61,7 +72,7 @@ P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の
 
 ## 合意した出発点
 
-用語とモデルは [BPMN](https://www.omg.org/spec/BPMN/2.0.2/About-BPMN/) を基準にします。同梱例では、1つのプロセスを1つの Markdown にまとめます。BPMN XML に順序と分岐を書き、各工程の操作と完了条件を文章で記述し、Task ID で対応づけます。日常の作業は Codex と Markdown で進められます。
+用語とモデルは [BPMN](https://www.omg.org/spec/BPMN/2.0.2/About-BPMN/) を基準にします。同梱例では、順序と分岐を .bpmn、各工程の操作と完了条件を .md に書き、要素 ID で対応づけます。.mmd の図は .bpmn から生成します。
 
 複数のプロセスを組み合わせる場合は、親プロセスの Call Activity から指定順に呼び出します。人の操作や判断は User Task として扱い、一つずつ、または続けて実施できる操作をまとめて案内します。待機時は次の操作を会話で伝え、再開時は報告された結果を確認します。保存済みプロセスの実行結果を activity に残したい場合は、実行の依頼に「activity に記録して」と添えます。[第0版の振り返り（Issue #10）](https://github.com/igapyon/miku-bpmn-skills/issues/10)
 
@@ -73,14 +84,14 @@ P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の
 
 ## 今後の検討
 
-Markdown の定義から外部ビューアで表示できる `.bpmn` を書き出す機能は今後の検討事項です。その他の検討項目は [TODO.md](TODO.md#これから決めること) にあります。
+旧 Markdown 形式から外部ビューア用の `.bpmn` を書き出す機能は今後の検討事項です。その他の検討項目は [TODO.md](TODO.md#これから決めること) にあります。
 
 ## 開発
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
 - [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.6.6`（対応タグ `v0.6.6`）です。
 - 開発環境では `npm ci --ignore-scripts` で依存を導入します。配布 ZIP には Node.js で直接実行できる単一の `scripts/miku-bpmn.mjs` を同梱します。
-- `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
+- `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`docs/process-file-format.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
 - [miku-soft の共通開発資料](docs/miku-soft-reference.md) を参照できます。
 

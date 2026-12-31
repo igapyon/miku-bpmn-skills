@@ -1,0 +1,21 @@
+%% Generated from BPMN
+%% miku:anchor P00001-00004
+flowchart TD
+%% miku:anchor P00001-00004-start
+    n0(("開始"))
+%% miku:anchor P00001-00004-task-01
+    n1["初回版と配布内容を決める"]
+%% miku:anchor P00001-00004-task-02
+    n2["ZIP を生成して検査する"]
+%% miku:anchor P00001-00004-task-03
+    n3["Release への添付を準備する"]
+%% miku:anchor P00001-00004-end
+    n4(("初回配布の準備完了"))
+%% miku:anchor P00001-00004-flow-01
+    n0 --> n1
+%% miku:anchor P00001-00004-flow-02
+    n1 --> n2
+%% miku:anchor P00001-00004-flow-03
+    n2 --> n3
+%% miku:anchor P00001-00004-flow-04
+    n3 --> n4

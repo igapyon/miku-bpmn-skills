@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_P00002-00002" targetNamespace="https://example.org/miku-bpmn/P00002/P00002-00002">
+  <bpmn:process id="P00002-00002" name="Draft PR を公開する" isExecutable="false">
+    <bpmn:startEvent id="P00002-00002-start" name="開始"/>
+    <bpmn:task id="P00002-00002-task-01" name="公開する差分と計画を固定する"/>
+    <bpmn:task id="P00002-00002-task-02" name="evidence から PR draft を一度作る"/>
+    <bpmn:task id="P00002-00002-task-03" name="draft と計画を読み取り専用で照合する"/>
+    <bpmn:task id="P00002-00002-task-04" name="確定した計画で変更を公開し結果を確認する"/>
+    <bpmn:endEvent id="P00002-00002-end" name="Draft PR 公開完了"/>
+    <bpmn:sequenceFlow id="P00002-00002-flow-01" sourceRef="P00002-00002-start" targetRef="P00002-00002-task-01"/>
+    <bpmn:sequenceFlow id="P00002-00002-flow-02" sourceRef="P00002-00002-task-01" targetRef="P00002-00002-task-02"/>
+    <bpmn:sequenceFlow id="P00002-00002-flow-03" sourceRef="P00002-00002-task-02" targetRef="P00002-00002-task-03"/>
+    <bpmn:sequenceFlow id="P00002-00002-flow-04" sourceRef="P00002-00002-task-03" targetRef="P00002-00002-task-04"/>
+    <bpmn:sequenceFlow id="P00002-00002-flow-05" sourceRef="P00002-00002-task-04" targetRef="P00002-00002-end"/>
+  </bpmn:process>
+</bpmn:definitions>

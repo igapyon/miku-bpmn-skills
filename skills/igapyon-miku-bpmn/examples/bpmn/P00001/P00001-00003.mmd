@@ -1,0 +1,29 @@
+%% Generated from BPMN
+%% miku:anchor P00001-00003
+flowchart TD
+%% miku:anchor P00001-00003-start
+    n0(("開始"))
+%% miku:anchor P00001-00003-task-01
+    n1["代表的な利用例を選ぶ"]
+%% miku:anchor P00001-00003-task-02
+    n2["利用例をたどって不足を探す"]
+%% miku:anchor P00001-00003-task-03
+    n3["代表シナリオでシミュレーションする"]
+%% miku:anchor P00001-00003-task-04
+    n4["合意済みの修正を反映する"]
+%% miku:anchor P00001-00003-task-05
+    n5["修正と未決事項をまとめる"]
+%% miku:anchor P00001-00003-end
+    n6(("レビュー完了"))
+%% miku:anchor P00001-00003-flow-01
+    n0 --> n1
+%% miku:anchor P00001-00003-flow-02
+    n1 --> n2
+%% miku:anchor P00001-00003-flow-03
+    n2 --> n3
+%% miku:anchor P00001-00003-flow-04
+    n3 --> n4
+%% miku:anchor P00001-00003-flow-05
+    n4 --> n5
+%% miku:anchor P00001-00003-flow-06
+    n5 --> n6

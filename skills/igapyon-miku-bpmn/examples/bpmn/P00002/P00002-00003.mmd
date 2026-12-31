@@ -1,0 +1,25 @@
+%% Generated from BPMN
+%% miku:anchor P00002-00003
+flowchart TD
+%% miku:anchor P00002-00003-start
+    n0(("開始"))
+%% miku:anchor P00002-00003-task-01
+    n1["Draft PR を確認して Ready for Review にする"]
+%% miku:anchor P00002-00003-task-02
+    n2["Merge pull request と Confirm merge を行う"]
+%% miku:anchor P00002-00003-task-03
+    n3["マージ後の公開ブランチの扱いを決める"]
+%% miku:anchor P00002-00003-task-04
+    n4["対象 PR のマージ結果と merge commit SHA を確認する"]
+%% miku:anchor P00002-00003-end
+    n5(("PR のマージと merge commit SHA を確認"))
+%% miku:anchor P00002-00003-flow-01
+    n0 --> n1
+%% miku:anchor P00002-00003-flow-02
+    n1 --> n2
+%% miku:anchor P00002-00003-flow-03
+    n2 --> n3
+%% miku:anchor P00002-00003-flow-04
+    n3 --> n4
+%% miku:anchor P00002-00003-flow-05
+    n4 --> n5

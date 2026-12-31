@@ -1,3 +1,4 @@
+import { acquireStateLock } from "./state-lock.mjs";
 import { inspectZip } from "./zip.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { readFile, writeFile, rename, unlink, link } from "node:fs/promises";
@@ -107,7 +108,10 @@ function apply(state, steps, event) {
   } else if (event.action === "reconcile") {
     requireState(state.effect?.id === event.id && event.evidence?.trim(), "missing effect evidence");
     requireState(["applied", "not-applied"].includes(event.outcome), "unknown effect outcome");
-    if (event.outcome === "not-applied") state.effect = null;
+    if (event.outcome === "not-applied") {
+      requireState(!state.effect.evidence, "effect already reconciled as applied");
+      state.effect = null;
+    }
     else state.effect = { ...state.effect, evidence: event.evidence };
   } else if (event.action === "wait") {
     requireState(user && !state.question && event.text?.trim(), "invalid question");
@@ -179,7 +183,7 @@ export async function runSteps(command, model, definitions, options) {
   const lock = file + ".lock";
   let record;
   let initialEventCount;
-  await writeFile(lock, String(process.pid), { flag: "wx", mode: 0o600 });
+  await acquireStateLock(lock, String(process.pid));
   try {
     const start = command === "start";
     record = start ? { version: 1, run: options.runId ?? randomUUID(), managed: options.managed, signature, endpoint: options.endpoint ?? model.contract?.endpoint, inputs: JSON.parse(options.inputs ?? "{}"), events: [] }

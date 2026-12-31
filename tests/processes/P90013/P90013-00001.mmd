@@ -1,0 +1,21 @@
+%% Generated from BPMN
+%% miku:anchor P90013-00001
+flowchart TD
+%% miku:anchor Start
+    n0(("開始"))
+%% miku:anchor Prepare
+    n1["目的を確認"]
+%% miku:anchor UpdateVersion
+    n2[["模擬の版数更新"]]
+%% miku:anchor Summarize
+    n3["子の結果を報告"]
+%% miku:anchor Done
+    n4(("完了"))
+%% miku:anchor Begin
+    n0 --> n1
+%% miku:anchor Prepared
+    n1 --> n2
+%% miku:anchor Returned
+    n2 --> n3
+%% miku:anchor Reported
+    n3 --> n4
