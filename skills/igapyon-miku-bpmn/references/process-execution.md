@@ -64,7 +64,7 @@ If a lock blocks that read, stop and establish that every process using this sta
 
 Start every miku-bpmn user-facing message, including errors, questions, waiting and completion, with `[miku-bpmn]` once. Keep the target and main outcome immediately visible. For a human operation, state the relevant result followed by the next operation. Use an ordered list when guiding several operations together. At completion, state the actual outcome. At a pause, state the reason and the information or action needed to continue. Use concise plain text; omit routine headings, bold, emoji, Process IDs and internal call/return narration. Provide identifiers and details when requested or needed to resolve a problem.
 
-Use any task-specific display template with actual values, preserving required information and order. Small wording variations are acceptable. Preserve the distinction between new work and reuse of an existing result.
+Use any task-specific display template with actual values, preserving required information and order. For a split-v1 User Task, use `next.instruction`, `next.inputs`, `next.outputSchema`, and `next.enums`: fill input placeholders from `next.inputs`, present labels from `next.enums` as human choices, and ask for each required output field in plain language. Small wording variations are acceptable. Preserve the distinction between new work and reuse of an existing result.
 
 ```text
 [miku-bpmn] 荷札番号 K7-7 を作成しました。

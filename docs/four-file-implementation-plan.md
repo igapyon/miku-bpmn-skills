@@ -103,14 +103,27 @@ npm test
 
 [実行 UX の試行記録](p9xxxx-execution-ux.md) を参照。旧版と同じファイル形式や内部 API は合格条件にしない。
 
-- [ ] P90005 の不正出力を再現。入力と待機位置を失わず、拒否された回答を同じ応答 ID で訂正できること。正常に受理した後の再送とは区別する。
-- [ ] 引き継ぎ試行と同様に別セッションから再開。run respond に --outputs を渡すと状態を変えず --value を案内し、正しい値で続行できること。
-- [ ] P90006 の「青」から blue への正規化と親子間の出力受け渡しを確認。P90007 の連続する「完了」は封と配置の別工程に対応させる。人に提示した最終文、回答原文、正規化値、工程キーを試験ログで照合し、再読込を再質問に数えない。
+- [x] P90005 の不正出力で求めた訂正を P90013 の split fixture で再現。入力と待機位置を失わず、拒否された提案を同じ response ID で訂正でき、正常受理後は古い ID を拒否する。
+- [x] 別 CLI 呼び出しで再開する。run respond に `--outputs` を渡すと state を変えず `--value` を案内し、同じ response ID のまま正しい値で続行できる。
+- [x] P90006 相当の split fixture で「青」から `blue` への正規化、部分回答での正規化、不正値後の state と response ID 維持、親への返却を確認。P90007 相当の split fixture では封と配置の回答を別工程・順序付き event とし、rawResponse と正規化後 outputs を照合する。next の再読込は state を変えず response ID を保つ。
+- [x] 独立対話で、実際に人へ提示した最終文と回答原文・正規化値・工程キーを照合する。state の再読込を新しい質問に数えない。P90007 の Place では利用者回答「受取箱」を標準表記 `F2-19/blue/封/受取箱` に組み立て、`P90007-00000#Place` の event と保存値を照合した。利用者の原文は作業記録に、CLI の `rawResponse` と `outputs` は run state に残した。
 
 ### S6　比較、配布、移行
 
-- [ ] 同じ版数例を従来形式でも記述し、入力、モデル、回答順を固定。移行計画の比較項目を両方式で記録。比較できない項目は理由を明記。採用判断前は試験データに留める。
-- [ ] 採用後は P00004 から移行計画の順で1例ずつ作業。元の ID、front matter、process_mining、リンクを保持。埋め込み XML を抽出し、機械判定できない自然言語の条件は個別に仕様化してから実行対象にする。旧形式の参照例も回帰試験用に保持。
-- [ ] skills/igapyon-miku-bpmn/SKILL.md、references、README、scripts/list-examples.mjs の実際の配置と一覧生成処理を確認。1定義が重複掲載されず、親子の参照が解決することを確認。npm run update:example-list の差分を確認する。
-- [ ] npm test、npm run build:cli、npm run build:bundle:zip を実行。scripts/build-skill-bundle-zip.mjs の収録内容を確認し、別の空ディレクトリに展開。Node.js 22 と配布物だけで同梱例の一覧、照合、図生成、模擬実行と再開を確認。個別 mjs は定義の隣から解決し、開発ツリーに依存させない。
-- [ ] 変更ごとに git diff --check と新規ファイルを確認。報告には変更ファイル、実行コマンド、成功・失敗・未確認、旧形式との差、次の未完了項目を残す。既存変更と今回の差分を区別する。問題があれば当該例の移行を止め、比較用の資料を残す。
+- [x] 同じ版数例を従来形式でも記述し、入力、モデル、回答順を固定。移行計画の比較項目を両方式で記録。比較できない項目は理由を明記。採用判断前は試験データに留める。[Phase 7 comparison](four-file-migration-plan.md#phase-7-comparison) に結果と未比較項目を記録しました。
+- [x] Phase 8 の移行順に P00004、P00005、P00006、P00003、P00001、P00101、P00007、P00002、P00201 を一例ずつ確認。旧 XML と現行 BPMN の構造差、現行 mock-run の分岐、親子呼び出しの境界を個別記録し、条件の明示化や追加分岐も記録しました。旧 runner での同一入力比較は未確認です。
+
+Phase 8 は2026-12-31に開始し、移行順の P00004 から P00201 まで9例の静的比較と現行側の代表 run 確認を終えました。P00004 と P00005 は Markdown 冒頭表現をそれぞれ4か所整えています。P00005 の旧 XML と新 BPMN は14要素の ID・型・名前・接続・既定経路が一致し、旧2条件を `draft.runDetail` に集約した理由も確認しました。変更後の `npm test` 64件と一時コピーでの CLI/ZIP 再生成・展開検査は Node.js 26.12.1 で成功しました。標準 GitHub Actions では Node.js 22/24 の両 job が test、CLI/ZIP build、ZIP verify まで成功した直近 run がありますが、成功 SHA は devel の `5da6a37c54a7b70a1bcda668aff394b752d24a1f` です。現在の `devel-tiga1231seb` に run はなく、現作業の CI 結果は未確認です。旧 runner がないため旧形式の直接実行比較も未確認です。既存 bundle は保持しています。
+P00006 は Phase 8 の次の確認対象として、旧 Markdown と split 定義の静的比較、および現行 split-run による4枝の代表実行を行いました。旧 runner は Git 履歴の対象版と導入済み skill に見つからず、旧版の同一入力結果は未確認です。現行 run は revision 7 と 13 で完了し、npm test はこの作業では実行していません。P00006 の定義・README・SKILL.md は変更していません。
+
+P00003 は旧 BPMN と split 定義の静的比較を行い、現行 CLI で文案のみの終了と delivery の User Task 待機を確認しました。送付先は資料から特定できず、実際の送付結果は未確認です。P00003 の定義と README は変更していません。
+P00001 は旧定義との静的比較後、模擬入力を明示した split-run で親から最初の child へ入力を渡し、企画案・名前候補の作成から User Task 待機まで確認しました。next の再読込後も同じ応答 ID と待機位置を保持しました。企画確認への回答は入れていません。run state は /private/tmp/miku-bpmn-p00001-resume-input2-runs にあります。定義・対象 README・SKILL.md は変更せず、旧 runner の実行比較もありません。
+P00101 は旧 XML と現行 BPMN の既存 ID・名称・接続を照合し、update 用の preflight 分岐2本が追加されていることを確認しました。mock run で create / update の preflight-ok はともに承認待ち、create / update の up-to-date はともに no-change で終了しました。承認応答と適用は実行せず、GitHub に接続していません。run state は /private/tmp/miku-bpmn-p00101-resume-20261231-runs にあります。
+P00007 は旧 BPMN 要素24件の ID・名称・接続が現行でも一致し、公開ルートの manualRequired 条件2本だけが完全修飾参照になっています。mock split-run は手動公開ありなら manual User Task、なしなら publish Task で停止しました。remote、PR、tag、package registry、branch の操作は行っていません。run state は /private/tmp/miku-bpmn-p00007-resume-20261231-runs にあります。
+P00002 の親と5子の BPMN を照合しました。親と4子は既存構造が一致し、-00001 は task-03 の名前のみ変更、-00004 は API で Release 状態を読めない場合の User Task 経路を追加しています。mock run は tag / merge commit の整合後に公開状態確認の User Task で待機しました。GitHub へ接続せず、回答と公開も行っていません。run state は /private/tmp/miku-bpmn-p00002-release-check-20261231-runs にあります。
+P00201 は旧・現行 XML の15要素を照合し、既存の parent flow と P00002 import を確認しました。mock split-run で no-update と inconclusive の終了、updates-found から Task-02 までを確認し、P00002 呼び出し前で停止しています。ネットワーク、ファイル変更、build、Git 操作はありません。run state は /private/tmp/miku-bpmn-p00201-resume-20261231-runs にあります。
+
+- [x] skills/igapyon-miku-bpmn/SKILL.md、references、README、scripts/list-examples.mjs の実際の配置と一覧生成処理を確認。配布 ZIP の一覧9件は重複せず、P90013 の親子参照が解決し、split-check は同梱22定義とsplit例2定義を検査しました。`npm run update:example-list` 後も README に差分はありません。
+- [x] 変更後の `npm test` は64件成功。一時コピーで CLI と配布 ZIP を再生成し、展開版の `scripts/verify-skill-bundle.sh` が成功。同梱 BPMN 22定義・split 2定義の検査、P90013 の5経路、P00004/P00005 の4経路を配布物の CLI で確認しました。Node.js 26.12.1 を使用し、個別 mjs は定義の隣から解決しました。project root の既存 bundle は上書きしていません。さらに展開 ZIP の examples 一覧9件と参照パス、BPMN 22件すべての `mermaid --check` を確認し、P00003 を ZIP の CLI で開始して `next` 後も同じ response ID で待つことを確認しました。
+- [ ] 現作業を標準 GitHub Actions で確認。`.github/workflows/test.yml` は Node.js 22/24 で `npm ci`、`npm test`、CLI/ZIP build、ZIP verify を行います。直近の devel run は両 job 成功ですが、現在の `devel-tiga1231seb` には run がなく、現作業の確認は未完了です。
+- [x] project root と daybook の `git diff --check` を Phase 8 の記録更新後に実行し、成功を確認。新規ファイル・既存変更は worktree 状態と例ごとの記録で区別しています。報告には変更ファイル、実行結果、未確認事項、旧形式との差を記録しました。

@@ -52,6 +52,8 @@ Call Activity の calledElement には、子の process ID を指定します。
 親の Call Activity ID に対応する値として受け取れます。子で待っている場合も
 同じ run ID で再開します。親子いずれかの定義が変更された場合は再開を停止します。
 
+CLI の実行結果には `version` と `revision` も表示します。version は保存 state の形式版、revision は成功した保存ごとに増える番号です。`next` と `history` の読み取りでは増えません。version がない旧 state は読み込み時に現行版として扱い、次に state を保存する操作で version と revision を記録します。event を持たない旧 state の `history` も読み込み時に順序と訪問回数を補います。未対応の version は変更せず拒否します。history event には全体順の `sequence`、同じ工程・辺を通った回数 `visit`、実行に使った入力と出力を記録します。User Task では CLI の `--value` に渡した JSON 文字列を `rawResponse` として保存し、正規化後の `outputs` と分けます。`rawResponse` は利用者の自然文対話ログを保持しません。再検討で同じ工程に戻ったときは visit が増え、外部操作の開始・照合・完了は同じ visit にまとまります。親子呼び出しと復帰にも対応する入力・結果を残します。
+
 ## 工程の入出力契約
 
 Markdown の工程見出し配下の miku ブロックに入出力を書けます。
@@ -78,6 +80,19 @@ bindings は実行済み工程の ID と出力名で値を選びます。宣言�
 入力は工程を提示する時点で検査します。回答の出力が契約に違反した場合は
 同じ応答 ID で訂正できます。Call Activity のマッピング結果は子の input に
 渡り、戻り値は子の終了キーと結果を含むオブジェクトです。
+
+User Task の `output_schema` に `enum` を置き、同じ miku ブロックに
+`enums` で正規コードから表示ラベルへの対応を記せます。対応表のコードと `output_schema` の `enum` は同じ集合にします。入力でコードかラベルを受け取り、保存する event と後続工程には正規コードを渡します。対応表にない値、曖昧なラベル、出力 schema と異なるコードは拒否し、同じ response ID で回答を直せます。
+
+```miku
+output_schema:
+  type: object
+  properties:
+    color: {type: string, enum: [red, blue, green]}
+  required: [color]
+enums:
+  color: {red: 赤, blue: 青, green: 緑}
+```
 
 ## 外部操作の結果照合
 
@@ -249,7 +264,7 @@ ID と関数名が異なる場合は、たとえば {"read-version": readVersion
 run ID と run ディレクトリを引き継ぎ、split-run next を実行します。
 calls には現在の工程に至るまでに入った Call Activity が外側から順に出ます。
 next の instruction は現在の Markdown 工程の指示、source は元の位置です。
-inputs には工程に渡す値、outputSchema には必要な回答の形、
+inputs には工程に渡す値、outputSchema には必要な回答の形、enums には User Task の正規コードと表示ラベル、
 equalsInputs には出力を照合する入力が出ます。部分回答は partial に残ります。
 同じ待機中に next を繰り返しても応答 ID と回答内容は変わりません。
 

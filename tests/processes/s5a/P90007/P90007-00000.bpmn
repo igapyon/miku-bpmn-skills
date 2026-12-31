@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  targetNamespace="https://example.org/miku-bpmn/P90007/P90007-00000">
+  <bpmn:process id="P90007-00000" name="荷札を封して受取箱へ置く" isExecutable="false">
+    <bpmn:startEvent id="Start" name="開始"/>
+    <bpmn:userTask id="Seal" name="封をする"/>
+    <bpmn:userTask id="Place" name="受取箱へ置く"/>
+    <bpmn:task id="Record" name="受取箱を記録する"/>
+    <bpmn:endEvent id="End" name="完了"/>
+    <bpmn:sequenceFlow id="Begin" sourceRef="Start" targetRef="Seal"/>
+    <bpmn:sequenceFlow id="Sealed" sourceRef="Seal" targetRef="Place"/>
+    <bpmn:sequenceFlow id="Placed" sourceRef="Place" targetRef="Record"/>
+    <bpmn:sequenceFlow id="Recorded" sourceRef="Record" targetRef="End"/>
+  </bpmn:process>
+</bpmn:definitions>
+

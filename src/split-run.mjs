@@ -1,5 +1,5 @@
 import { resolveSplitDefinition } from "./split-definitions.mjs";
-import { resolveSplitInputs, verifySplitOutput, verifySplitValue } from "./split-contract.mjs";
+import { normalizeSplitEnums, resolveSplitInputs, verifySplitOutput, verifySplitValue } from "./split-contract.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, realpath, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -195,7 +195,7 @@ function report(state, model) {
   const node = model.nodes.get(state.current);
   const key = model.id + "#" + node.id;
   const calls = state.frames.map(frame => frame.process + "#" + frame.call);
-  const run = { runId: state.runId, calls };
+  const run = { runId: state.runId, version: state.version, revision: state.revision, calls };
   if (state.stopped || node.type === "bpmn:EndEvent") {
     const status = state.stopped ? "scope_complete" : "finished";
     return { ...run, status, key, results: state.results, history: state.history };
@@ -206,6 +206,7 @@ function report(state, model) {
     instruction: node.instruction?.body,
     inputs: resolveSplitInputs(node.contract, state.results, key),
     outputSchema: node.contract?.output_schema,
+    enums: node.contract?.enums,
     equalsInputs: node.contract?.equals_inputs,
     partial: state.partial
   };
@@ -223,16 +224,47 @@ function recordEvent(state, kind, key, details = {}) {
   const events = state.events ??= state.history.map((item, index) => ({
     sequence: index + 1, kind: "legacy", key: item
   }));
+  const prior = events.filter(event => event.key === key);
+  const latest = prior.at(-1);
+  const visit = Math.max(0, ...prior.map(event => event.visit ?? 0));
+  const startsVisit = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(kind) ||
+    kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(latest?.kind);
   events.push({
-    sequence: events.length + 1, kind, key,
+    sequence: events.length + 1, kind, key, visit: startsVisit ? visit + 1 : visit || 1,
     calls: state.frames.map(frame => frame.process + "#" + frame.call),
     ...details
   });
 }
 
+function prepareState(state, runId) {
+  if (state.runId !== runId) throw new Error("Run ID does not match saved state");
+  if (state.version === undefined) state.version = 1;
+  if (state.version !== 1) throw new Error("Unsupported run state version " + state.version);
+  if (state.events === undefined) {
+    state.events = (state.history ?? []).map((key, index) => ({ sequence: index + 1, kind: "legacy", key }));
+  }
+  if (!Array.isArray(state.events)) throw new Error("Invalid run state events");
+  let visits = new Map();
+  let latestKinds = new Map();
+  for (const event of state.events) {
+    if (!event || typeof event.key !== "string") throw new Error("Invalid run state event");
+    const visit = visits.get(event.key) ?? 0;
+    if (!Number.isSafeInteger(event.visit) || event.visit < 1) {
+      const startsVisit = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(event.kind) ||
+        event.kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(latestKinds.get(event.key));
+      event.visit = startsVisit ? visit + 1 : visit || 1;
+    }
+    visits.set(event.key, Math.max(visit, event.visit));
+    latestKinds.set(event.key, event.kind);
+  }
+  if (state.revision === undefined) state.revision = state.events?.length ?? state.history?.length ?? 0;
+  if (!Number.isSafeInteger(state.revision) || state.revision < 0) throw new Error("Invalid run state revision");
+  return state;
+}
+
 function historyReport(state) {
   return {
-    runId: state.runId,
+    runId: state.runId, version: state.version, revision: state.revision,
     current: state.process + "#" + state.current,
     events: state.events ?? state.history.map((key, index) => ({ sequence: index + 1, kind: "legacy", key }))
   };
@@ -274,7 +306,7 @@ function advance(state, tree, completed) {
     if (completed || node.type === "bpmn:StartEvent") edge = edges[0];
     else if (node.type === "bpmn:CallActivity") {
       const inputs = resolveSplitInputs(node.contract, state.results, key);
-      recordEvent(state, "call", key, { target: node.called });
+      recordEvent(state, "call", key, { target: node.called, inputs: structuredClone(inputs) });
       state.frames.push({ process: state.process, call: node.id, results: state.results });
       state.history.push(key);
       const child = tree.models.get(node.called);
@@ -294,7 +326,7 @@ function advance(state, tree, completed) {
       state.process = parent.process;
       state.current = parent.call;
       state.results = parent.results;
-      recordEvent(state, "return", parent.process + "#" + parent.call, { target: key });
+      recordEvent(state, "return", parent.process + "#" + parent.call, { target: key, outputs: structuredClone(returned.results) });
       if ((!state.frames.length && state.stopAfter === parent.call) || state.stopAfter === parent.process + "#" + parent.call) {
         state.stopped = true;
         recordEvent(state, "scope-complete", parent.process + "#" + parent.call);
@@ -331,6 +363,8 @@ function advance(state, tree, completed) {
 async function saveState(filename, state) {
   const temporary = filename + "." + randomUUID();
   try {
+    state.version = 1;
+    state.revision = (state.revision ?? 0) + 1;
     await writeFile(temporary, JSON.stringify(state), { mode: 0o600, flag: "wx" });
     await rename(temporary, filename);
   } finally {
@@ -358,7 +392,7 @@ export async function runSplit(args, options) {
     throw new Error("Run state not found for " + runId + " in " + directory, { cause: error });
   };
   if (operation === "history") {
-    const state = JSON.parse(await readFile(filename, "utf8").catch(missingState));
+    const state = prepareState(JSON.parse(await readFile(filename, "utf8").catch(missingState)), runId);
     return options.mermaid ? historyDiagram(state, options.process) : historyReport(state);
   }
   await acquireStateLock(lock, "").catch(missingState);
@@ -381,13 +415,13 @@ export async function runSplit(args, options) {
       const contract = tree.rootModel.contract;
       const inputs = { ...contract?.input_defaults, ...given };
       verifySplitValue(contract?.input_schema, inputs, tree.rootModel.id + " inputs");
-      state = { runId, file, definitionRoot: tree.root, signature: tree.signature, current: tree.rootModel.start,
+      state = { version: 1, revision: 0, runId, file, definitionRoot: tree.root, signature: tree.signature, current: tree.rootModel.start,
         process: tree.rootModel.id, frames: [], stopAfter,
         workDir: resolve(options["work-dir"] ?? directory), results: { input: inputs }, history: [], events: [] };
       recordEvent(state, "start", tree.rootModel.id + "#" + state.current);
       advance(state, tree, false);
     } else {
-      state = JSON.parse(await readFile(filename, "utf8").catch(missingState));
+      state = prepareState(JSON.parse(await readFile(filename, "utf8").catch(missingState)), runId);
       tree = await loadTree(state.file, state.definitionRoot);
       const model = tree.models.get(state.process);
       if (state.signature !== tree.signature) throw new Error("Definition changed since start");
@@ -402,6 +436,7 @@ export async function runSplit(args, options) {
       const structuredAnswer = node.type === "bpmn:UserTask" && node.contract?.output_schema;
       if (options.partial && (!structuredAnswer || operation !== "respond")) throw new Error("--partial requires a structured User Task response");
       let value;
+      let rawResponse;
       if (node.type === "bpmn:ServiceTask") {
         if (!options["allow-handlers"]) throw new Error("Use --allow-handlers for trusted local code");
         const external = node.contract?.effect === "external";
@@ -416,24 +451,25 @@ export async function runSplit(args, options) {
         if (operation === "reconcile") {
           const outcome = await reconcile(context);
           if (outcome?.status === "not-applied") {
-            recordEvent(state, "reconciled", key, { executionId, outcome: "not-applied" });
+            recordEvent(state, "reconciled", key, { executionId, outcome: "not-applied", inputs: structuredClone(inputs) });
             delete state.pending;
             state.responseId = randomUUID();
             await saveState(filename, state);
             return report(state, model);
           }
           if (outcome?.status !== "applied") throw new Error("External result is unknown at " + key);
-          recordEvent(state, "reconciled", key, { executionId, outcome: "applied" });
+          recordEvent(state, "reconciled", key, { executionId, outcome: "applied", inputs: structuredClone(inputs), outputs: structuredClone(outcome.outputs) });
           value = outcome.outputs;
         } else {
           if (external) {
-            recordEvent(state, "effect-started", key, { executionId });
+            recordEvent(state, "effect-started", key, { executionId, inputs: structuredClone(inputs) });
             state.pending = { key, executionId };
             await saveState(filename, state);
           }
           value = await handler(context);
         }
       } else if (node.type === "bpmn:UserTask" && !structuredAnswer) {
+        rawResponse = options.value;
         const decision = { "承認": "approve", "再検討": "revise", "中止": "cancel" }[options.value] ?? options.value;
         if (!["approve", "revise", "cancel"].includes(decision)) {
           throw new Error("Expected approve, revise or cancel. 回答を受け付けられませんでした。next で応答 ID を確認し、承認・再検討・中止のいずれかを指定してください。");
@@ -442,12 +478,14 @@ export async function runSplit(args, options) {
       } else {
         value = JSON.parse(options.value ?? "null");
         if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object");
+        if (node.type === "bpmn:UserTask") rawResponse = options.value;
       }
       if (structuredAnswer) value = { ...state.partial, ...value };
+      if (node.type === "bpmn:UserTask") value = normalizeSplitEnums(node.contract, value, key);
       if (options.partial) {
         const { required, ...partialSchema } = node.contract.output_schema;
         verifySplitValue(partialSchema, value, key + " partial outputs");
-        recordEvent(state, "partial-response", key, { fields: Object.keys(value) });
+        recordEvent(state, "partial-response", key, { fields: Object.keys(value), inputs: structuredClone(inputs), rawResponse, outputs: structuredClone(value) });
         state.partial = value;
         state.responseId = randomUUID();
         await saveState(filename, state);
@@ -455,7 +493,8 @@ export async function runSplit(args, options) {
       }
       verifySplitOutput(node.contract, value, inputs, key);
       const actor = node.type === "bpmn:UserTask" ? "user" : node.type === "bpmn:ServiceTask" ? "service" : "agent";
-      recordEvent(state, "completed", key, { actor,
+      recordEvent(state, "completed", key, { actor, inputs: structuredClone(inputs), outputs: structuredClone(value),
+        ...(node.type === "bpmn:UserTask" && { rawResponse }),
         ...(state.pending && { executionId: state.pending.executionId })
       });
       delete state.partial;
@@ -467,9 +506,8 @@ export async function runSplit(args, options) {
         recordEvent(state, "scope-complete", key);
       } else advance(state, tree, true);
     }
-    const response = report(state, tree.models.get(state.process));
     await saveState(filename, state);
-    return response;
+    return report(state, tree.models.get(state.process));
   } finally {
     await unlink(lock);
   }

@@ -1,0 +1,21 @@
+%% Generated from BPMN
+%% miku:anchor P90007-00000
+flowchart TD
+%% miku:anchor Start
+    n0(("開始"))
+%% miku:anchor Seal
+    n1["封をする"]
+%% miku:anchor Place
+    n2["受取箱へ置く"]
+%% miku:anchor Record
+    n3["受取箱を記録する"]
+%% miku:anchor End
+    n4(("完了"))
+%% miku:anchor Begin
+    n0 --> n1
+%% miku:anchor Sealed
+    n1 --> n2
+%% miku:anchor Placed
+    n2 --> n3
+%% miku:anchor Recorded
+    n3 --> n4

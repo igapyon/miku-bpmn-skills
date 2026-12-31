@@ -73,6 +73,51 @@ test("P90011 separate CLI calls preserve approvals, revisions and both results",
   assert.equal(state.results.second.label,"M2-5/緑/封/受取箱");
 });
 
+
+test("P90011 cancellation after resume preserves the first call and remains final", t => {
+  const dir = mkdtempSync(join(tmpdir(), "bpmn-cancel-resume-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  let state;
+  function run(command, ...args) {
+    const options = state?.next ? ["--step", state.next.key, "--revision", state.revision] : [];
+    state = JSON.parse(execFileSync(process.execPath, [process.env.MIKU_CLI ?? "src/cli.mjs", command,
+      "tests/markdown/caller.md", "--definition", "tests/markdown/label-contract.md",
+      "--steps", "--state", join(dir, "run.json"), ...options, ...args], {stdio:"pipe"}));
+    return state;
+  }
+  const complete = outputs => run("complete", "--outputs", JSON.stringify(outputs));
+  const report = reports => run("report", "--reports", JSON.stringify(reports));
+
+  run("start");
+  complete({number:"K7-7"});
+  report([{key:state.next.key, outputs:{color:"青"}}]);
+  complete({draft:"K7-7/青"});
+  const firstQuestion = run("wait", "--question", "K7-7/青").question;
+  run("answer", "--question", firstQuestion.id, "--answer", "approve");
+  complete({label:"K7-7/青"});
+  report(["02", "03", "04"].map(n => ({key:"first/P90009-00000-task-" + n, outputs:{}})));
+  complete({});
+  complete({label:"K7-7/青/封/受取箱"});
+  assert.equal(state.results.first.label, "K7-7/青/封/受取箱");
+
+  assert.ok(state.next.key.startsWith("second/"));
+  complete({number:"M2-5"});
+  report([{key:state.next.key, outputs:{color:"緑"}}]);
+  complete({draft:"M2-5/赤"});
+  const question = run("wait", "--question", "M2-5/赤").question;
+  assert.equal(run("resume").question.id, question.id);
+  const cancelled = run("answer", "--question", question.id, "--answer", "cancel");
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.next, null);
+  assert.equal(cancelled.results.first.label, "K7-7/青/封/受取箱");
+  assert.equal(cancelled.results.second, undefined);
+  assert.throws(() => complete({label:"M2-5/赤/封/受取箱"}), /unexpected step/);
+  const resumed = run("resume");
+  assert.equal(resumed.status, "cancelled");
+  assert.equal(resumed.next, null);
+  assert.equal(resumed.results.first.label, "K7-7/青/封/受取箱");
+});
+
 test("ZIP stops at the default endpoint and respects the decision on explicit attachment", async t => {
   const { runSteps } = await import("../src/runtime.mjs");
   const { parseMarkdown } = await import("../src/markdown.mjs");
@@ -157,6 +202,38 @@ test("P90010 records one mock attachment across resume", async t => {
   assert.equal(resumed.status, "complete");
   const events = JSON.parse(await readFile(options.state, "utf8")).events;
   assert.equal(events.filter(event => event.key === "attach" && event.action === "complete").length, 1);
+});
+
+
+test("P90010 missing created archive is held without attaching", async t => {
+  const { runSteps } = await import("../src/runtime.mjs");
+  const { parseMarkdown } = await import("../src/markdown.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const model = parseMarkdown(await readFile("tests/markdown/zip-contract.md", "utf8"));
+  const dir = mkdtempSync(join(tmpdir(), "p90010-create-failed-"));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const archive = join(dir, "missing.zip");
+  const options = {state:join(dir, "state.json"), endpoint:"attach"};
+  const run = command => runSteps(command, model, new Map(), options);
+  const started = await run("start");
+  Object.assign(options, {step:"build", revision:started.revision,
+    outputs:JSON.stringify({archive_id:"a".repeat(64), archive_path:archive})});
+  const built = await run("complete");
+  assert.equal(built.next.key, "inspect/count");
+  Object.assign(options, {step:"inspect/count", revision:built.revision});
+  const checked = await run("complete");
+  assert.equal(checked.results["inspect/count"].decision, "hold");
+  assert.match(checked.results["inspect/count"].reason, /ENOENT/);
+  assert.equal(checked.status, "complete");
+  assert.equal(checked.next, null);
+  const saved = await readFile(options.state, "utf8");
+  const resumed = await run("resume");
+  assert.equal(resumed.status, "complete");
+  assert.equal(resumed.results["inspect/count"].decision, "hold");
+  assert.equal(await readFile(options.state, "utf8"), saved);
+  const events = JSON.parse(saved).events;
+  assert.equal(events.filter(event => event.key === "inspect/count" && event.action === "complete").length, 1);
+  assert.equal(events.some(event => event.key === "attach" && event.action === "complete"), false);
 });
 
 test("P90012 recovers an uncertain effect without a second operation", async t => {
