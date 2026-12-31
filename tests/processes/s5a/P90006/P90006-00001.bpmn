@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  targetNamespace="https://example.org/miku-bpmn/P90006/P90006-00001">
+  <bpmn:process id="P90006-00001" name="色を正規化する" isExecutable="false">
+    <bpmn:startEvent id="Start" name="開始"/>
+    <bpmn:userTask id="Choose" name="色を選ぶ"/>
+    <bpmn:endEvent id="End" name="完了"/>
+    <bpmn:sequenceFlow id="Begin" sourceRef="Start" targetRef="Choose"/>
+    <bpmn:sequenceFlow id="Chosen" sourceRef="Choose" targetRef="End"/>
+  </bpmn:process>
+</bpmn:definitions>
+

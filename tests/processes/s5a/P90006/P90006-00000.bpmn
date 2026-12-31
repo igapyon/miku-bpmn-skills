@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:color="https://example.org/miku-bpmn/P90006/P90006-00001"
+                  targetNamespace="https://example.org/miku-bpmn/P90006/P90006-00000">
+  <bpmn:import namespace="https://example.org/miku-bpmn/P90006/P90006-00001"
+               location="P90006-00001.bpmn"
+               importType="http://www.omg.org/spec/BPMN/20100524/MODEL"/>
+  <bpmn:process id="P90006-00000" name="荷札の色を親へ返す" isExecutable="false">
+    <bpmn:startEvent id="Start" name="開始"/>
+    <bpmn:callActivity id="ChooseColor" name="色を子 Process で選ぶ" calledElement="color:P90006-00001"/>
+    <bpmn:endEvent id="End" name="完了"/>
+    <bpmn:sequenceFlow id="Begin" sourceRef="Start" targetRef="ChooseColor"/>
+    <bpmn:sequenceFlow id="ColorSelected" sourceRef="ChooseColor" targetRef="End"/>
+  </bpmn:process>
+</bpmn:definitions>
+

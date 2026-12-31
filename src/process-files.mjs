@@ -63,6 +63,11 @@ export async function splitCommand(command, file, options) {
     for (const id of actual.keys()) if (!expected.has(id)) throw new Error(base + suffix + ": unknown anchor " + id);
   }
   const contracts = readSplitContracts(md, ids);
+  for (const [id, contract] of Object.entries(contracts)) {
+    if (contract.enums && types.get(id) !== "bpmn:UserTask") {
+      throw new Error(base + ".md: enums requires a User Task: " + id);
+    }
+  }
   if (command === "trace") return render(process, elements.slice(1), options.overlay);
   const diagram = render(process, elements.slice(1));
   if (command === "mermaid") {

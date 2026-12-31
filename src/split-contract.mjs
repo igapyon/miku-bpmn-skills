@@ -16,7 +16,7 @@ export function readSplitContracts(markdown, ids) {
           const contract = parse(lines.join("\n"));
           if (!contract || typeof contract !== "object" || Array.isArray(contract)) throw new Error("Invalid contract at " + anchor);
           for (const key of Object.keys(contract)) {
-            if (!["bindings", "input_schema", "output_schema", "effect", "equals_inputs", "input_defaults"].includes(key)) throw new Error("Unknown contract key at " + anchor + ": " + key);
+            if (!["bindings", "input_schema", "output_schema", "effect", "equals_inputs", "input_defaults", "enums"].includes(key)) throw new Error("Unknown contract key at " + anchor + ": " + key);
           }
           if (contract.effect !== undefined && contract.effect !== "external") throw new Error("Invalid effect at " + anchor);
           if (contract.input_defaults !== undefined &&
@@ -43,6 +43,22 @@ export function readSplitContracts(markdown, ids) {
           for (const key of ["input_schema", "output_schema"]) {
             if (contract[key]) ajv.compile(contract[key]);
           }
+          if (contract.enums !== undefined) {
+            if (!contract.enums || typeof contract.enums !== "object" || Array.isArray(contract.enums) || !Object.keys(contract.enums).length) {
+              throw new Error("Invalid enums at " + anchor);
+            }
+            for (const [field, options] of Object.entries(contract.enums)) {
+              const schema = contract.output_schema?.properties?.[field];
+              if (!options || typeof options !== "object" || Array.isArray(options) || !Object.keys(options).length ||
+                  !schema || schema.type !== "string" || Object.values(options).some(display => typeof display !== "string" || !display.trim()) ||
+                  new Set(Object.values(options)).size !== Object.keys(options).length ||
+                  Object.values(options).some(display => Object.hasOwn(options, display)) ||
+                  !Array.isArray(schema.enum) || schema.enum.length !== Object.keys(options).length ||
+                  Object.keys(options).some(code => !schema.enum.includes(code))) {
+                throw new Error("Invalid enum field " + field + " at " + anchor);
+              }
+            }
+          }
         }
         block = undefined;
       } else if (block === "miku") lines.push(line);
@@ -67,6 +83,21 @@ export function verifySplitValue(schema, value, label) {
   if (!schema) return;
   const validate = ajv.compile(schema);
   if (!validate(value)) throw new Error(label + ": " + ajv.errorsText(validate.errors));
+}
+
+export function normalizeSplitEnums(contract, value, label) {
+  if (!contract?.enums || !value || typeof value !== "object" || Array.isArray(value)) return value;
+  const normalized = { ...value };
+  for (const [field, options] of Object.entries(contract.enums)) {
+    if (!Object.hasOwn(normalized, field)) continue;
+    const given = normalized[field];
+    if (typeof given !== "string") throw new Error(label + ": invalid output " + field);
+    if (Object.hasOwn(options, given)) continue;
+    const code = Object.entries(options).find(([, display]) => display === given)?.[0];
+    if (code === undefined) throw new Error(label + ": invalid output " + field);
+    normalized[field] = code;
+  }
+  return normalized;
 }
 
 export function resolveSplitInputs(contract, results, label) {
