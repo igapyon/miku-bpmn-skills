@@ -1,0 +1,2098 @@
+<!doctype html>
+  <html lang="ja"><meta charset="utf-8"><title>miku-soft の GitHub Release</title>
+  <style>
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed="true"] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted > :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected > * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  </style>
+  <h1>miku-soft の GitHub Release</h1>
+  <header><nav><label for="route">経路</label><select id="route"><option value="">全経路</option><option value="0" data-route="0 1 2 3 4 5">開始 → 版数付き変更を準備して commit する</option><option value="1" data-route="1 2 3 4 5">版数付き変更を準備して commit する → Draft PR を公開する</option><option value="2" data-route="2 3 4 5">Draft PR を公開する → Draft PR を review して merge する</option><option value="3" data-route="3 4 5">Draft PR を review して merge する → タグと GitHub Release の状態を確認する</option><option value="4" data-route="4 5">タグと GitHub Release の状態を確認する → merge を検証して次の work branch を作る</option><option value="5" data-route="5">merge を検証して次の work branch を作る → 次の work branch を確認し Release の確認結果を報告</option></select>
+  <button id="all" type="button">全表示</button></nav></header>
+  <main><div class="diagram"><svg aria-label="miku-soft の GitHub Release" width="458" height="814">
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+  <polygon points="0 0, 8 4, 0 8" fill="#54748c"/></marker></defs>
+  <g data-edge="P00002-00000-flow-01" data-from="P00002-00000-start" data-to="P00002-00000-call-00001" class="forward">
+      <title>P00002-00000-flow-01</title>
+      <path class="hit" d="M 229 83 V 108 H 229 V 141"/>
+      <path d="M 229 83 V 108 H 229 V 141" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="P00002-00000-flow-02" data-from="P00002-00000-call-00001" data-to="P00002-00000-call-00002" class="forward">
+      <title>P00002-00000-flow-02</title>
+      <path class="hit" d="M 229 197 V 222 H 229 V 255"/>
+      <path d="M 229 197 V 222 H 229 V 255" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="P00002-00000-flow-03" data-from="P00002-00000-call-00002" data-to="P00002-00000-call-00003" class="forward">
+      <title>P00002-00000-flow-03</title>
+      <path class="hit" d="M 229 311 V 336 H 229 V 369"/>
+      <path d="M 229 311 V 336 H 229 V 369" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="P00002-00000-flow-04" data-from="P00002-00000-call-00003" data-to="P00002-00000-call-00004" class="forward">
+      <title>P00002-00000-flow-04</title>
+      <path class="hit" d="M 229 425 V 450 H 229 V 483"/>
+      <path d="M 229 425 V 450 H 229 V 483" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="P00002-00000-flow-05" data-from="P00002-00000-call-00004" data-to="P00002-00000-call-00005" class="forward">
+      <title>P00002-00000-flow-05</title>
+      <path class="hit" d="M 229 539 V 564 H 229 V 597"/>
+      <path d="M 229 539 V 564 H 229 V 597" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="P00002-00000-flow-06" data-from="P00002-00000-call-00005" data-to="P00002-00000-end" class="forward">
+      <title>P00002-00000-flow-06</title>
+      <path class="hit" d="M 229 653 V 678 H 229 V 711"/>
+      <path d="M 229 653 V 678 H 229 V 711" marker-end="url(#arrow)"/>
+
+    </g>
+  <g role="button" tabindex="0" aria-label="開始" data-node="P00002-00000-start" transform="translate(229 55)" class="StartEvent">
+      <title>P00002-00000-start</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">開始</text>
+      <text class="kind" text-anchor="middle" y="17">StartEvent</text>
+    </g>
+<g role="button" tabindex="0" aria-label="版数付き変更を準備して commit する" data-node="P00002-00000-call-00001" transform="translate(229 169)" class="CallActivity">
+      <title>P00002-00000-call-00001</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-10">版数付き変更を準備して </text><text text-anchor="middle" y="8">commit する</text>
+      <text class="kind" text-anchor="middle" y="22">CallActivity</text>
+    </g>
+<g role="button" tabindex="0" aria-label="Draft PR を公開する" data-node="P00002-00000-call-00002" transform="translate(229 283)" class="CallActivity">
+      <title>P00002-00000-call-00002</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">Draft PR を公開する</text>
+      <text class="kind" text-anchor="middle" y="17">CallActivity</text>
+    </g>
+<g role="button" tabindex="0" aria-label="Draft PR を review して merge する" data-node="P00002-00000-call-00003" transform="translate(229 397)" class="CallActivity">
+      <title>P00002-00000-call-00003</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-10">Draft PR を review して </text><text text-anchor="middle" y="8">merge する</text>
+      <text class="kind" text-anchor="middle" y="22">CallActivity</text>
+    </g>
+<g role="button" tabindex="0" aria-label="タグと GitHub Release の状態を確認する" data-node="P00002-00000-call-00004" transform="translate(229 511)" class="CallActivity">
+      <title>P00002-00000-call-00004</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-10">タグと GitHub Release の状態</text><text text-anchor="middle" y="8">を確認する</text>
+      <text class="kind" text-anchor="middle" y="22">CallActivity</text>
+    </g>
+<g role="button" tabindex="0" aria-label="merge を検証して次の work branch を作る" data-node="P00002-00000-call-00005" transform="translate(229 625)" class="CallActivity">
+      <title>P00002-00000-call-00005</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-10">merge を検証して次の work </text><text text-anchor="middle" y="8">branch を作る</text>
+      <text class="kind" text-anchor="middle" y="22">CallActivity</text>
+    </g>
+<g role="button" tabindex="0" aria-label="次の work branch を確認し Release の確認結果を報告" data-node="P00002-00000-end" transform="translate(229 739)" class="EndEvent">
+      <title>P00002-00000-end</title>
+
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-10">次の work branch を確認し </text><text text-anchor="middle" y="8">Release の確認結果を報告</text>
+      <text class="kind" text-anchor="middle" y="22">EndEvent</text>
+    </g>
+  </svg></div>
+  <aside hidden aria-label="工程の詳細"><button id="close">閉じる</button><article data-panel="P00002-00000-start" hidden>
+      <small>StartEvent</small>
+      <h2>開始</h2>
+      <code>P00002-00000-start</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-call-00001">
+      版数付き変更を準備して commit する</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="P00002-00000-call-00001" hidden>
+      <small>CallActivity</small>
+      <h2>版数付き変更を準備して commit する</h2>
+      <code>P00002-00000-call-00001</code>
+
+      <h3>呼び出し先</h3><code>P00002-00001</code><div><button data-child="P00002-00001">子プロセスを開く →</button></div>
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-call-00002">
+      Draft PR を公開する</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="P00002-00000-call-00002" hidden>
+      <small>CallActivity</small>
+      <h2>Draft PR を公開する</h2>
+      <code>P00002-00000-call-00002</code>
+      <h3>作業指示</h3><div class="instruction">入力と完了条件は上の受け渡し表と子 Process の定義に従います。</div>
+      <h3>呼び出し先</h3><code>P00002-00002</code><div><button data-child="P00002-00002">子プロセスを開く →</button></div>
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-call-00003">
+      Draft PR を review して merge する</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;commit&quot;: &quot;P00002-00000-call-00001.results.P00002-00001-task-05.commit&quot;
+  }
+}</pre></details>
+    </article><article data-panel="P00002-00000-call-00003" hidden>
+      <small>CallActivity</small>
+      <h2>Draft PR を review して merge する</h2>
+      <code>P00002-00000-call-00003</code>
+      <h3>作業指示</h3><div class="instruction">入力と完了条件は上の受け渡し表と子 Process の定義に従います。</div>
+      <h3>呼び出し先</h3><code>P00002-00003</code><div><button data-child="P00002-00003">子プロセスを開く →</button></div>
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-call-00004">
+      タグと GitHub Release の状態を確認する</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;tag&quot;: &quot;P00002-00000-call-00001.results.P00002-00001-task-02.tag&quot;,
+    &quot;pr&quot;: &quot;P00002-00000-call-00002.results.P00002-00002-task-04&quot;
+  }
+}</pre></details>
+    </article><article data-panel="P00002-00000-call-00004" hidden>
+      <small>CallActivity</small>
+      <h2>タグと GitHub Release の状態を確認する</h2>
+      <code>P00002-00000-call-00004</code>
+      <h3>作業指示</h3><div class="instruction">入力と完了条件は上の受け渡し表と子 Process の定義に従います。</div>
+      <h3>呼び出し先</h3><code>P00002-00004</code><div><button data-child="P00002-00004">子プロセスを開く →</button></div>
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-call-00005">
+      merge を検証して次の work branch を作る</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;manualRelease&quot;: &quot;input.manualRelease&quot;,
+    &quot;version&quot;: &quot;P00002-00000-call-00001.results.P00002-00001-task-02.version&quot;,
+    &quot;tag&quot;: &quot;P00002-00000-call-00001.results.P00002-00001-task-02.tag&quot;,
+    &quot;mergeCommit&quot;: &quot;P00002-00000-call-00003.results.P00002-00003-task-04.mergeCommit&quot;
+  }
+}</pre></details>
+    </article><article data-panel="P00002-00000-call-00005" hidden>
+      <small>CallActivity</small>
+      <h2>merge を検証して次の work branch を作る</h2>
+      <code>P00002-00000-call-00005</code>
+      <h3>作業指示</h3><div class="instruction">入力と完了条件は上の受け渡し表と子 Process の定義に従います。</div>
+      <h3>呼び出し先</h3><code>P00002-00005</code><div><button data-child="P00002-00005">子プロセスを開く →</button></div>
+      <h3>進む先</h3><ul><li><button data-target="P00002-00000-end">
+      次の work branch を確認し Release の確認結果を報告</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;pr&quot;: &quot;P00002-00000-call-00002.results.P00002-00002-task-04&quot;,
+    &quot;mergeCommit&quot;: &quot;P00002-00000-call-00003.results.P00002-00003-task-04.mergeCommit&quot;,
+    &quot;release&quot;: &quot;P00002-00000-call-00004.results&quot;
+  }
+}</pre></details>
+    </article><article data-panel="P00002-00000-end" hidden>
+      <small>EndEvent</small>
+      <h2>次の work branch を確認し Release の確認結果を報告</h2>
+      <code>P00002-00000-end</code>
+
+
+
+
+    </article></aside></main>
+  <dialog id="child-view" aria-label="子プロセス">
+  <button>← miku-soft の GitHub Release に戻る</button><iframe sandbox="allow-scripts"></iframe></dialog>
+  <template id="diagram-P00002-00001">&lt;!doctype html&gt;
+  &lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;版数付き変更を準備して commit する&lt;/title&gt;
+  &lt;style&gt;
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed=&quot;true&quot;] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted &gt; :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected &gt; * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  &lt;/style&gt;
+  &lt;h1&gt;版数付き変更を準備して commit する&lt;/h1&gt;
+  &lt;header&gt;&lt;nav&gt;&lt;label for=&quot;route&quot;&gt;経路&lt;/label&gt;&lt;select id=&quot;route&quot;&gt;&lt;option value=&quot;&quot;&gt;全経路&lt;/option&gt;&lt;option value=&quot;0&quot; data-route=&quot;0 1 2 3 4 5&quot;&gt;開始 → repository、branch、変更、版数規約を確認する&lt;/option&gt;&lt;option value=&quot;1&quot; data-route=&quot;1 2 3 4 5&quot;&gt;repository、branch、変更、版数規約を確認する → 版数候補を検証する&lt;/option&gt;&lt;option value=&quot;2&quot; data-route=&quot;2 3 4 5&quot;&gt;版数候補を検証する → 版数の正本と関連参照を揃える&lt;/option&gt;&lt;option value=&quot;3&quot; data-route=&quot;3 4 5&quot;&gt;版数の正本と関連参照を揃える → bundle を生成して内容を確認する&lt;/option&gt;&lt;option value=&quot;4&quot; data-route=&quot;4 5&quot;&gt;bundle を生成して内容を確認する → 差分を確認してコミットする&lt;/option&gt;&lt;option value=&quot;5&quot; data-route=&quot;5&quot;&gt;差分を確認してコミットする → 版数付き commit 完了&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;all&quot; type=&quot;button&quot;&gt;全表示&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;&lt;div class=&quot;diagram&quot;&gt;&lt;svg aria-label=&quot;版数付き変更を準備して commit する&quot; width=&quot;458&quot; height=&quot;814&quot;&gt;
+  &lt;defs&gt;&lt;marker id=&quot;arrow&quot; markerWidth=&quot;8&quot; markerHeight=&quot;8&quot; refX=&quot;7&quot; refY=&quot;4&quot; orient=&quot;auto&quot;&gt;
+  &lt;polygon points=&quot;0 0, 8 4, 0 8&quot; fill=&quot;#54748c&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+  &lt;g data-edge=&quot;P00002-00001-flow-01&quot; data-from=&quot;P00002-00001-start&quot; data-to=&quot;P00002-00001-task-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-01&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 83 V 108 H 229 V 141&quot;/&gt;
+      &lt;path d=&quot;M 229 83 V 108 H 229 V 141&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00001-flow-02&quot; data-from=&quot;P00002-00001-task-01&quot; data-to=&quot;P00002-00001-task-02&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-02&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 222 H 229 V 255&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 222 H 229 V 255&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00001-flow-03&quot; data-from=&quot;P00002-00001-task-02&quot; data-to=&quot;P00002-00001-task-03&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-03&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 311 V 336 H 229 V 369&quot;/&gt;
+      &lt;path d=&quot;M 229 311 V 336 H 229 V 369&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00001-flow-04&quot; data-from=&quot;P00002-00001-task-03&quot; data-to=&quot;P00002-00001-task-04&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-04&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 425 V 450 H 229 V 483&quot;/&gt;
+      &lt;path d=&quot;M 229 425 V 450 H 229 V 483&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00001-flow-05&quot; data-from=&quot;P00002-00001-task-04&quot; data-to=&quot;P00002-00001-task-05&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-05&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 539 V 564 H 229 V 597&quot;/&gt;
+      &lt;path d=&quot;M 229 539 V 564 H 229 V 597&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00001-flow-06&quot; data-from=&quot;P00002-00001-task-05&quot; data-to=&quot;P00002-00001-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00001-flow-06&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 653 V 678 H 229 V 711&quot;/&gt;
+      &lt;path d=&quot;M 229 653 V 678 H 229 V 711&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+  &lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;開始&quot; data-node=&quot;P00002-00001-start&quot; transform=&quot;translate(229 55)&quot; class=&quot;StartEvent&quot;&gt;
+      &lt;title&gt;P00002-00001-start&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;開始&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;StartEvent&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;repository、branch、変更、版数規約を確認する&quot; data-node=&quot;P00002-00001-task-01&quot; transform=&quot;translate(229 169)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00001-task-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;repository、branch、変更、版&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;数規約を確認する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;版数候補を検証する&quot; data-node=&quot;P00002-00001-task-02&quot; transform=&quot;translate(229 283)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00001-task-02&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;版数候補を検証する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;版数の正本と関連参照を揃える&quot; data-node=&quot;P00002-00001-task-03&quot; transform=&quot;translate(229 397)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00001-task-03&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;版数の正本と関連参照を揃える&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;bundle を生成して内容を確認する&quot; data-node=&quot;P00002-00001-task-04&quot; transform=&quot;translate(229 511)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00001-task-04&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;bundle を生成して内容を確認&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;差分を確認してコミットする&quot; data-node=&quot;P00002-00001-task-05&quot; transform=&quot;translate(229 625)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00001-task-05&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;差分を確認してコミットする&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;版数付き commit 完了&quot; data-node=&quot;P00002-00001-end&quot; transform=&quot;translate(229 739)&quot; class=&quot;EndEvent&quot;&gt;
+      &lt;title&gt;P00002-00001-end&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;版数付き commit 完了&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;EndEvent&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;/svg&gt;&lt;/div&gt;
+  &lt;aside hidden aria-label=&quot;工程の詳細&quot;&gt;&lt;button id=&quot;close&quot;&gt;閉じる&lt;/button&gt;&lt;article data-panel=&quot;P00002-00001-start&quot; hidden&gt;
+      &lt;small&gt;StartEvent&lt;/small&gt;
+      &lt;h2&gt;開始&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-start&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-task-01&quot;&gt;
+      repository、branch、変更、版数規約を確認する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-task-01&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;repository、branch、変更、版数規約を確認する&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-task-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;対象 repository、active work branch、既存の変更、authoritative version file、更新規約、build 手順を読みます。開始時に存在する変更は利用者の依頼範囲と整合するかを確認します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-task-02&quot;&gt;
+      版数候補を検証する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-task-02&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;版数候補を検証する&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-task-02&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;今回使う版数と期待タグを確定します。
+   - 通常のリリースは、依頼で指定された更新方法または合意済みの既定値を使います。対象リポジトリ、版数の正本、版数規約、更新の種類を `igapyon-miku-scm` の読み取り専用ワークフロー `version.increment.validate` に渡して候補を確認します。たとえば `a.b.c++` は SemVer の patch increment です。検証した候補とタグ規約から期待タグを決めます。
+   - 親から今回使う準備済みの初回版と期待タグを受け取った場合は、`version.status` に対象リポジトリ、版数の正本と規約を渡し、対象ブランチの現在値を引き継いだ初回版と照合します。規約から導いたタグも期待タグと照合します。
+   - 通常のリリースで更新方法が決まっていない場合や、初回公開で入力が欠けている場合、照合結果が異なる場合は、版数ファイルを更新する前に入力や不一致を解決します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-task-03&quot;&gt;
+      版数の正本と関連参照を揃える&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;version&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;tag&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;version&amp;quot;,
+      &amp;quot;tag&amp;quot;
+    ]
+  },
+  &amp;quot;bindings&amp;quot;: null
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-task-03&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;版数の正本と関連参照を揃える&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-task-03&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;通常のリリースでは検証した新しい版に正本と明示された関連版数参照を更新します。準備済みの初回版を使う場合は、正本と関連参照がその版で揃っていることを確認します。記録例では `package.json`、README、TODO を更新しました。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-task-04&quot;&gt;
+      bundle を生成して内容を確認する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-task-04&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;bundle を生成して内容を確認する&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-task-04&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;指定 build command を実行し、生成物の存在と内容を確認します。期待する ZIP 名を引き継いだ場合は、生成物の名前を照合し、Release の添付確認に渡します。記録例では ZIP の一覧と SHA-256 を確認しました。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-task-05&quot;&gt;
+      差分を確認してコミットする&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;bundleEvidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;bundleEvidence&amp;quot;
+    ]
+  },
+  &amp;quot;bindings&amp;quot;: null
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-task-05&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;差分を確認してコミットする&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-task-05&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;変更一覧と差分を確認し、`git diff --check` を行います。実行範囲に commit が含まれ、commit の対象が確認できたら、`igapyon-miku-scm` の `work.commit` で対象リポジトリの変更をコミットします。commit 結果、対象 paths、HEAD、作業ツリー状態を記録します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00001-end&quot;&gt;
+      版数付き commit 完了&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;commit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;commit&amp;quot;
+    ]
+  },
+  &amp;quot;bindings&amp;quot;: null
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00001-end&quot; hidden&gt;
+      &lt;small&gt;EndEvent&lt;/small&gt;
+      &lt;h2&gt;版数付き commit 完了&lt;/h2&gt;
+      &lt;code&gt;P00002-00001-end&lt;/code&gt;
+
+
+
+
+    &lt;/article&gt;&lt;/aside&gt;&lt;/main&gt;
+
+  &lt;script&gt;
+  (function enableDetails() {
+    const panel = document.querySelector(&#39;aside&#39;);
+    const nodes = [...document.querySelectorAll(&#39;[data-node]&#39;)];
+    const close = document.getElementById(&#39;close&#39;);
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove(&#39;selected&#39;);
+      selected = node;
+      node.classList.add(&#39;selected&#39;);
+      for (const article of panel.querySelectorAll(&#39;article&#39;)) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? &#39;center&#39; : &#39;nearest&#39;, inline: &#39;nearest&#39;});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener(&#39;click&#39;, () =&gt; open(node, false));
+      node.addEventListener(&#39;keydown&#39;, event =&gt; {
+        if (event.key === &#39;Enter&#39; || event.key === &#39; &#39;) {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll(&#39;[data-target]&#39;)) {
+      button.onclick = () =&gt; open(nodes.find(node =&gt; node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () =&gt; {
+      panel.hidden = true;
+      selected.classList.remove(&#39;selected&#39;);
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener(&#39;keydown&#39;, event =&gt; {
+      if (event.key === &#39;Escape&#39; &amp;&amp; !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector(&#39;select&#39;);
+    const links = [...document.querySelectorAll(&#39;[data-edge]&#39;)];
+    const nodes = document.querySelectorAll(&#39;[data-node]&#39;);
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(&#39; &#39;).map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) =&gt; {
+        const active = indices.has(index);
+        link.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !active);
+        link.classList.toggle(&#39;active&#39;, active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector(&#39;.outcome&#39;);
+        if (!outcome) continue;
+        const shared = links.some(other =&gt; other.classList.contains(&#39;active&#39;)
+          &amp;&amp; other.dataset.from === link.dataset.from &amp;&amp; other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route &amp;&amp; !shared ? &#39;0.24&#39; : &#39;1&#39;;
+      }
+      for (const node of nodes) {
+        node.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener(&#39;change&#39;, highlight);
+    links.forEach((link, index) =&gt; link.addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = select.value === String(index) ? &#39;&#39; : String(index);
+      highlight();
+    }));
+    document.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = &#39;&#39;;
+      highlight();
+    });
+    highlight();
+  })();
+  &lt;/script&gt;&lt;/html&gt;
+</template><template id="diagram-P00002-00002">&lt;!doctype html&gt;
+  &lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Draft PR を公開する&lt;/title&gt;
+  &lt;style&gt;
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed=&quot;true&quot;] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted &gt; :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected &gt; * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  &lt;/style&gt;
+  &lt;h1&gt;Draft PR を公開する&lt;/h1&gt;
+  &lt;header&gt;&lt;nav&gt;&lt;label for=&quot;route&quot;&gt;経路&lt;/label&gt;&lt;select id=&quot;route&quot;&gt;&lt;option value=&quot;&quot;&gt;全経路&lt;/option&gt;&lt;option value=&quot;0&quot; data-route=&quot;0 1 2 3 4&quot;&gt;開始 → 公開する差分と計画を固定する&lt;/option&gt;&lt;option value=&quot;1&quot; data-route=&quot;1 2 3 4&quot;&gt;公開する差分と計画を固定する → evidence から PR draft を一度作る&lt;/option&gt;&lt;option value=&quot;2&quot; data-route=&quot;2 3 4&quot;&gt;evidence から PR draft を一度作る → draft と計画を読み取り専用で照合する&lt;/option&gt;&lt;option value=&quot;3&quot; data-route=&quot;3 4&quot;&gt;draft と計画を読み取り専用で照合する → 確定した計画で変更を公開し結果を確認する&lt;/option&gt;&lt;option value=&quot;4&quot; data-route=&quot;4&quot;&gt;確定した計画で変更を公開し結果を確認する → Draft PR 公開完了&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;all&quot; type=&quot;button&quot;&gt;全表示&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;&lt;div class=&quot;diagram&quot;&gt;&lt;svg aria-label=&quot;Draft PR を公開する&quot; width=&quot;458&quot; height=&quot;700&quot;&gt;
+  &lt;defs&gt;&lt;marker id=&quot;arrow&quot; markerWidth=&quot;8&quot; markerHeight=&quot;8&quot; refX=&quot;7&quot; refY=&quot;4&quot; orient=&quot;auto&quot;&gt;
+  &lt;polygon points=&quot;0 0, 8 4, 0 8&quot; fill=&quot;#54748c&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+  &lt;g data-edge=&quot;P00002-00002-flow-01&quot; data-from=&quot;P00002-00002-start&quot; data-to=&quot;P00002-00002-task-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00002-flow-01&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 83 V 108 H 229 V 141&quot;/&gt;
+      &lt;path d=&quot;M 229 83 V 108 H 229 V 141&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00002-flow-02&quot; data-from=&quot;P00002-00002-task-01&quot; data-to=&quot;P00002-00002-task-02&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00002-flow-02&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 222 H 229 V 255&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 222 H 229 V 255&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00002-flow-03&quot; data-from=&quot;P00002-00002-task-02&quot; data-to=&quot;P00002-00002-task-03&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00002-flow-03&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 311 V 336 H 229 V 369&quot;/&gt;
+      &lt;path d=&quot;M 229 311 V 336 H 229 V 369&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00002-flow-04&quot; data-from=&quot;P00002-00002-task-03&quot; data-to=&quot;P00002-00002-task-04&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00002-flow-04&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 425 V 450 H 229 V 483&quot;/&gt;
+      &lt;path d=&quot;M 229 425 V 450 H 229 V 483&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00002-flow-05&quot; data-from=&quot;P00002-00002-task-04&quot; data-to=&quot;P00002-00002-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00002-flow-05&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 539 V 564 H 229 V 597&quot;/&gt;
+      &lt;path d=&quot;M 229 539 V 564 H 229 V 597&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+  &lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;開始&quot; data-node=&quot;P00002-00002-start&quot; transform=&quot;translate(229 55)&quot; class=&quot;StartEvent&quot;&gt;
+      &lt;title&gt;P00002-00002-start&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;開始&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;StartEvent&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;公開する差分と計画を固定する&quot; data-node=&quot;P00002-00002-task-01&quot; transform=&quot;translate(229 169)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00002-task-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;公開する差分と計画を固定する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;evidence から PR draft を一度作る&quot; data-node=&quot;P00002-00002-task-02&quot; transform=&quot;translate(229 283)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00002-task-02&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;evidence から PR draft を一&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;度作る&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;draft と計画を読み取り専用で照合する&quot; data-node=&quot;P00002-00002-task-03&quot; transform=&quot;translate(229 397)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00002-task-03&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;draft と計画を読み取り専用で&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;照合する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;確定した計画で変更を公開し結果を確認する&quot; data-node=&quot;P00002-00002-task-04&quot; transform=&quot;translate(229 511)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00002-task-04&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;確定した計画で変更を公開し結&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;果を確認する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Draft PR 公開完了&quot; data-node=&quot;P00002-00002-end&quot; transform=&quot;translate(229 625)&quot; class=&quot;EndEvent&quot;&gt;
+      &lt;title&gt;P00002-00002-end&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;Draft PR 公開完了&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;EndEvent&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;/svg&gt;&lt;/div&gt;
+  &lt;aside hidden aria-label=&quot;工程の詳細&quot;&gt;&lt;button id=&quot;close&quot;&gt;閉じる&lt;/button&gt;&lt;article data-panel=&quot;P00002-00002-start&quot; hidden&gt;
+      &lt;small&gt;StartEvent&lt;/small&gt;
+      &lt;h2&gt;開始&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-start&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00002-task-01&quot;&gt;
+      公開する差分と計画を固定する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00002-task-01&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;公開する差分と計画を固定する&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-task-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;`repository.sync.push.prepare --apply` を行い、status が `prepared` の場合だけ進みます。結果から operation ID、plan digest、base、HEAD、evidence、suggested draft path を保持します。already-published や blocked の結果から別の apply を組み立てません。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00002-task-02&quot;&gt;
+      evidence から PR draft を一度作る&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00002-task-02&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;evidence から PR draft を一度作る&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-task-02&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;保存済み evidence と writing contract だけを使って PR title と本文を一度作ります。差分と依頼目的を説明し、commit message から意図を推測したり、未確認の test / effect を加えたりしません。`suggested_draft_path` は runner の `--repo` で指定した対象リポジトリを基準に解決し、その場所に下書きを保存します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00002-task-03&quot;&gt;
+      draft と計画を読み取り専用で照合する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00002-task-03&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;draft と計画を読み取り専用で照合する&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-task-03&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;読み取り専用の `repository.sync.push.draft.prepare` に `--repo`、`--operation`、`--expected-plan-sha256` を渡します。runner は検証済みの計画から draft path を取得します。`draft-ready` として返された公開用ワークフローと引数列をそのまま保持します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00002-task-04&quot;&gt;
+      確定した計画で変更を公開し結果を確認する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00002-task-04&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;確定した計画で変更を公開し結果を確認する&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-task-04&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;返された `repository.sync.push.apply` と arguments を一度だけ実行します。push の確認、PR の repository / branch / base、PR 番号と open / draft 状態、local branch、backup を記録します。不確かな remote write は再送せず、saved receipt に従って調査します。
+
+記録例では通常 commit は skip され、1 commit が新しい HEAD `3433565` にまとめられました。Draft PR #8 が作成され、push の比較は `0 0`、local branch は `-done` に移りました。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00002-end&quot;&gt;
+      Draft PR 公開完了&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;expectedCommit&amp;quot;: &amp;quot;input.commit&amp;quot;
+  },
+  &amp;quot;equals_inputs&amp;quot;: {
+    &amp;quot;head&amp;quot;: &amp;quot;expectedCommit&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;url&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;head&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      },
+      &amp;quot;base&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;branch&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;url&amp;quot;,
+      &amp;quot;head&amp;quot;,
+      &amp;quot;base&amp;quot;,
+      &amp;quot;branch&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00002-end&quot; hidden&gt;
+      &lt;small&gt;EndEvent&lt;/small&gt;
+      &lt;h2&gt;Draft PR 公開完了&lt;/h2&gt;
+      &lt;code&gt;P00002-00002-end&lt;/code&gt;
+
+
+
+
+    &lt;/article&gt;&lt;/aside&gt;&lt;/main&gt;
+
+  &lt;script&gt;
+  (function enableDetails() {
+    const panel = document.querySelector(&#39;aside&#39;);
+    const nodes = [...document.querySelectorAll(&#39;[data-node]&#39;)];
+    const close = document.getElementById(&#39;close&#39;);
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove(&#39;selected&#39;);
+      selected = node;
+      node.classList.add(&#39;selected&#39;);
+      for (const article of panel.querySelectorAll(&#39;article&#39;)) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? &#39;center&#39; : &#39;nearest&#39;, inline: &#39;nearest&#39;});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener(&#39;click&#39;, () =&gt; open(node, false));
+      node.addEventListener(&#39;keydown&#39;, event =&gt; {
+        if (event.key === &#39;Enter&#39; || event.key === &#39; &#39;) {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll(&#39;[data-target]&#39;)) {
+      button.onclick = () =&gt; open(nodes.find(node =&gt; node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () =&gt; {
+      panel.hidden = true;
+      selected.classList.remove(&#39;selected&#39;);
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener(&#39;keydown&#39;, event =&gt; {
+      if (event.key === &#39;Escape&#39; &amp;&amp; !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector(&#39;select&#39;);
+    const links = [...document.querySelectorAll(&#39;[data-edge]&#39;)];
+    const nodes = document.querySelectorAll(&#39;[data-node]&#39;);
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(&#39; &#39;).map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) =&gt; {
+        const active = indices.has(index);
+        link.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !active);
+        link.classList.toggle(&#39;active&#39;, active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector(&#39;.outcome&#39;);
+        if (!outcome) continue;
+        const shared = links.some(other =&gt; other.classList.contains(&#39;active&#39;)
+          &amp;&amp; other.dataset.from === link.dataset.from &amp;&amp; other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route &amp;&amp; !shared ? &#39;0.24&#39; : &#39;1&#39;;
+      }
+      for (const node of nodes) {
+        node.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener(&#39;change&#39;, highlight);
+    links.forEach((link, index) =&gt; link.addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = select.value === String(index) ? &#39;&#39; : String(index);
+      highlight();
+    }));
+    document.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = &#39;&#39;;
+      highlight();
+    });
+    highlight();
+  })();
+  &lt;/script&gt;&lt;/html&gt;
+</template><template id="diagram-P00002-00003">&lt;!doctype html&gt;
+  &lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Draft PR を review して merge する&lt;/title&gt;
+  &lt;style&gt;
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed=&quot;true&quot;] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted &gt; :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected &gt; * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  &lt;/style&gt;
+  &lt;h1&gt;Draft PR を review して merge する&lt;/h1&gt;
+  &lt;header&gt;&lt;nav&gt;&lt;label for=&quot;route&quot;&gt;経路&lt;/label&gt;&lt;select id=&quot;route&quot;&gt;&lt;option value=&quot;&quot;&gt;全経路&lt;/option&gt;&lt;option value=&quot;0&quot; data-route=&quot;0 1 2 3 4&quot;&gt;開始 → Draft PR を確認して Ready for Review にする&lt;/option&gt;&lt;option value=&quot;1&quot; data-route=&quot;1 2 3 4&quot;&gt;Draft PR を確認して Ready for Review にする → Merge pull request と Confirm merge を行う&lt;/option&gt;&lt;option value=&quot;2&quot; data-route=&quot;2 3 4&quot;&gt;Merge pull request と Confirm merge を行う → マージ後の公開ブランチの扱いを決める&lt;/option&gt;&lt;option value=&quot;3&quot; data-route=&quot;3 4&quot;&gt;マージ後の公開ブランチの扱いを決める → 対象 PR のマージ結果と merge commit SHA を確認する&lt;/option&gt;&lt;option value=&quot;4&quot; data-route=&quot;4&quot;&gt;対象 PR のマージ結果と merge commit SHA を確認する → PR のマージと merge commit SHA を確認&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;all&quot; type=&quot;button&quot;&gt;全表示&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;&lt;div class=&quot;diagram&quot;&gt;&lt;svg aria-label=&quot;Draft PR を review して merge する&quot; width=&quot;458&quot; height=&quot;700&quot;&gt;
+  &lt;defs&gt;&lt;marker id=&quot;arrow&quot; markerWidth=&quot;8&quot; markerHeight=&quot;8&quot; refX=&quot;7&quot; refY=&quot;4&quot; orient=&quot;auto&quot;&gt;
+  &lt;polygon points=&quot;0 0, 8 4, 0 8&quot; fill=&quot;#54748c&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+  &lt;g data-edge=&quot;P00002-00003-flow-01&quot; data-from=&quot;P00002-00003-start&quot; data-to=&quot;P00002-00003-task-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00003-flow-01&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 83 V 108 H 229 V 141&quot;/&gt;
+      &lt;path d=&quot;M 229 83 V 108 H 229 V 141&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00003-flow-02&quot; data-from=&quot;P00002-00003-task-01&quot; data-to=&quot;P00002-00003-task-02&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00003-flow-02&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 222 H 229 V 255&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 222 H 229 V 255&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00003-flow-03&quot; data-from=&quot;P00002-00003-task-02&quot; data-to=&quot;P00002-00003-task-03&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00003-flow-03&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 311 V 336 H 229 V 369&quot;/&gt;
+      &lt;path d=&quot;M 229 311 V 336 H 229 V 369&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00003-flow-04&quot; data-from=&quot;P00002-00003-task-03&quot; data-to=&quot;P00002-00003-task-04&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00003-flow-04&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 425 V 450 H 229 V 483&quot;/&gt;
+      &lt;path d=&quot;M 229 425 V 450 H 229 V 483&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00003-flow-05&quot; data-from=&quot;P00002-00003-task-04&quot; data-to=&quot;P00002-00003-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00003-flow-05&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 539 V 564 H 229 V 597&quot;/&gt;
+      &lt;path d=&quot;M 229 539 V 564 H 229 V 597&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+  &lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;開始&quot; data-node=&quot;P00002-00003-start&quot; transform=&quot;translate(229 55)&quot; class=&quot;StartEvent&quot;&gt;
+      &lt;title&gt;P00002-00003-start&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;開始&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;StartEvent&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Draft PR を確認して Ready for Review にする&quot; data-node=&quot;P00002-00003-task-01&quot; transform=&quot;translate(229 169)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00003-task-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;Draft PR を確認して Ready &lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;for Review にする&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Merge pull request と Confirm merge を行う&quot; data-node=&quot;P00002-00003-task-02&quot; transform=&quot;translate(229 283)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00003-task-02&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;Merge pull request と &lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;Confirm merge を行う&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;マージ後の公開ブランチの扱いを決める&quot; data-node=&quot;P00002-00003-task-03&quot; transform=&quot;translate(229 397)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00003-task-03&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;マージ後の公開ブランチの扱い&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;を決める&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;対象 PR のマージ結果と merge commit SHA を確認する&quot; data-node=&quot;P00002-00003-task-04&quot; transform=&quot;translate(229 511)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00003-task-04&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;対象 PR のマージ結果と merge&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;commit SHA を確認する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;PR のマージと merge commit SHA を確認&quot; data-node=&quot;P00002-00003-end&quot; transform=&quot;translate(229 625)&quot; class=&quot;EndEvent&quot;&gt;
+      &lt;title&gt;P00002-00003-end&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;PR のマージと merge commit &lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;SHA を確認&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;EndEvent&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;/svg&gt;&lt;/div&gt;
+  &lt;aside hidden aria-label=&quot;工程の詳細&quot;&gt;&lt;button id=&quot;close&quot;&gt;閉じる&lt;/button&gt;&lt;article data-panel=&quot;P00002-00003-start&quot; hidden&gt;
+      &lt;small&gt;StartEvent&lt;/small&gt;
+      &lt;h2&gt;開始&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-start&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00003-task-01&quot;&gt;
+      Draft PR を確認して Ready for Review にする&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00003-task-01&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;Draft PR を確認して Ready for Review にする&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-task-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;人が Draft PR の差分と base を確認し、Ready for Review にします。この User Task は人が ready と判断して Ready for Review にした場合にだけ完了します。変更要求または停止なら Process はここで待ち、merge へ進みません。AI は人の review を代行しません。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00003-task-02&quot;&gt;
+      Merge pull request と Confirm merge を行う&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;,
+    &amp;quot;pr&amp;quot;: &amp;quot;input.pr&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;ready&amp;quot;: {
+        &amp;quot;const&amp;quot;: true
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;ready&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00003-task-02&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;Merge pull request と Confirm merge を行う&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-task-02&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;人が Merge pull request、続いて Confirm merge を操作します。画面の対象 PR と base が入力に合うことを確認します。マージされたことを画面で確認し、後続の Release で使うマージコミットを PR の結果から特定します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00003-task-03&quot;&gt;
+      マージ後の公開ブランチの扱いを決める&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;,
+    &amp;quot;pr&amp;quot;: &amp;quot;input.pr&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;mergeCommit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;mergeCommit&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00003-task-03&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;マージ後の公開ブランチの扱いを決める&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-task-03&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;人がリポジトリの方針に従ってマージ済みの公開ブランチを削除するか保持します。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00003-task-04&quot;&gt;
+      対象 PR のマージ結果と merge commit SHA を確認する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;branchDisposition&amp;quot;: {
+        &amp;quot;enum&amp;quot;: [
+          &amp;quot;deleted&amp;quot;,
+          &amp;quot;retained&amp;quot;
+        ]
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;branchDisposition&amp;quot;
+    ]
+  },
+  &amp;quot;bindings&amp;quot;: null
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00003-task-04&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;対象 PR のマージ結果と merge commit SHA を確認する&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-task-04&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;AI が GitHub の PR 詳細を読み取り専用で参照し、対象リポジトリ、PR、公開ブランチ、head SHA、base、マージ済みの状態を入力と照合して merge commit SHA を確定します。先に sync pull が完了していれば、同じ項目が一致する runner のマージ確認結果を使えます。照合済みの merge commit SHA を期待タグ名とともに Release の操作担当者に伝えます。照合できない場合は、必要な情報または不一致の内容を示して保留します。
+
+親 Process では、これらの操作を [利用者が希望する方法](P00002-00000.md#github-操作の案内) で案内します。手動公開を明示的に依頼されている場合は、P00002-00004 の公開操作も同じ方法で案内します。記録例では、利用者が PR #8 の Ready for Review、Merge pull request、Confirm merge、Delete branch を操作したと報告しました。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00003-end&quot;&gt;
+      PR のマージと merge commit SHA を確認&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;expectedMerge&amp;quot;: &amp;quot;P00002-00003-task-02.mergeCommit&amp;quot;,
+    &amp;quot;pr&amp;quot;: &amp;quot;input.pr&amp;quot;,
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;
+  },
+  &amp;quot;equals_inputs&amp;quot;: {
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;expectedMerge&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;mergeCommit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      },
+      &amp;quot;evidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;mergeCommit&amp;quot;,
+      &amp;quot;evidence&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00003-end&quot; hidden&gt;
+      &lt;small&gt;EndEvent&lt;/small&gt;
+      &lt;h2&gt;PR のマージと merge commit SHA を確認&lt;/h2&gt;
+      &lt;code&gt;P00002-00003-end&lt;/code&gt;
+
+
+
+
+    &lt;/article&gt;&lt;/aside&gt;&lt;/main&gt;
+
+  &lt;script&gt;
+  (function enableDetails() {
+    const panel = document.querySelector(&#39;aside&#39;);
+    const nodes = [...document.querySelectorAll(&#39;[data-node]&#39;)];
+    const close = document.getElementById(&#39;close&#39;);
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove(&#39;selected&#39;);
+      selected = node;
+      node.classList.add(&#39;selected&#39;);
+      for (const article of panel.querySelectorAll(&#39;article&#39;)) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? &#39;center&#39; : &#39;nearest&#39;, inline: &#39;nearest&#39;});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener(&#39;click&#39;, () =&gt; open(node, false));
+      node.addEventListener(&#39;keydown&#39;, event =&gt; {
+        if (event.key === &#39;Enter&#39; || event.key === &#39; &#39;) {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll(&#39;[data-target]&#39;)) {
+      button.onclick = () =&gt; open(nodes.find(node =&gt; node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () =&gt; {
+      panel.hidden = true;
+      selected.classList.remove(&#39;selected&#39;);
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener(&#39;keydown&#39;, event =&gt; {
+      if (event.key === &#39;Escape&#39; &amp;&amp; !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector(&#39;select&#39;);
+    const links = [...document.querySelectorAll(&#39;[data-edge]&#39;)];
+    const nodes = document.querySelectorAll(&#39;[data-node]&#39;);
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(&#39; &#39;).map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) =&gt; {
+        const active = indices.has(index);
+        link.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !active);
+        link.classList.toggle(&#39;active&#39;, active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector(&#39;.outcome&#39;);
+        if (!outcome) continue;
+        const shared = links.some(other =&gt; other.classList.contains(&#39;active&#39;)
+          &amp;&amp; other.dataset.from === link.dataset.from &amp;&amp; other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route &amp;&amp; !shared ? &#39;0.24&#39; : &#39;1&#39;;
+      }
+      for (const node of nodes) {
+        node.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener(&#39;change&#39;, highlight);
+    links.forEach((link, index) =&gt; link.addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = select.value === String(index) ? &#39;&#39; : String(index);
+      highlight();
+    }));
+    document.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = &#39;&#39;;
+      highlight();
+    });
+    highlight();
+  })();
+  &lt;/script&gt;&lt;/html&gt;
+</template><template id="diagram-P00002-00004">&lt;!doctype html&gt;
+  &lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;タグと GitHub Release の状態を確認する&lt;/title&gt;
+  &lt;style&gt;
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed=&quot;true&quot;] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted &gt; :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected &gt; * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  &lt;/style&gt;
+  &lt;h1&gt;タグと GitHub Release の状態を確認する&lt;/h1&gt;
+  &lt;header&gt;&lt;nav&gt;&lt;label for=&quot;route&quot;&gt;経路&lt;/label&gt;&lt;select id=&quot;route&quot;&gt;&lt;option value=&quot;&quot;&gt;全経路&lt;/option&gt;&lt;option value=&quot;0&quot; data-route=&quot;0&quot;&gt;開始 → 依頼された手動公開の操作が残っているか&lt;/option&gt;&lt;option value=&quot;1&quot; data-route=&quot;1 2&quot;&gt;Release draft を作り tag を指定する → Release を Publish する&lt;/option&gt;&lt;option value=&quot;2&quot; data-route=&quot;2&quot;&gt;Release を Publish する → タグの参照先を照合し Release の状態を記録する&lt;/option&gt;&lt;option value=&quot;3&quot; data-route=&quot;3&quot;&gt;タグの参照先を照合し Release の状態を記録する → Release の状態が読めず、追加確認が必要か&lt;/option&gt;&lt;option value=&quot;4&quot; data-route=&quot;4 1 2&quot;&gt;依頼された手動公開の操作が残っている → Release draft を作り tag を指定する&lt;/option&gt;&lt;option value=&quot;5&quot; data-route=&quot;5&quot;&gt;タグと Release の状態確認へ進む → タグの参照先を照合し Release の状態を記録する&lt;/option&gt;&lt;option value=&quot;6&quot; data-route=&quot;6&quot;&gt;API または明示された報告で判定できる、もしくは未確認結果を記録する → タグと Release の確認結果を返す&lt;/option&gt;&lt;option value=&quot;7&quot; data-route=&quot;7 8&quot;&gt;API で読めず、報告がタグ作成のみ → Release の公開状態を一度回答する&lt;/option&gt;&lt;option value=&quot;8&quot; data-route=&quot;8&quot;&gt;人の回答を確認結果として返す → タグと Release の確認結果を返す&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;all&quot; type=&quot;button&quot;&gt;全表示&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;&lt;div class=&quot;diagram&quot;&gt;&lt;svg aria-label=&quot;タグと GitHub Release の状態を確認する&quot; width=&quot;522&quot; height=&quot;1038&quot;&gt;
+  &lt;defs&gt;&lt;marker id=&quot;arrow&quot; markerWidth=&quot;8&quot; markerHeight=&quot;8&quot; refX=&quot;7&quot; refY=&quot;4&quot; orient=&quot;auto&quot;&gt;
+  &lt;polygon points=&quot;0 0, 8 4, 0 8&quot; fill=&quot;#54748c&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+  &lt;g data-edge=&quot;P00002-00004-flow-01&quot; data-from=&quot;P00002-00004-start&quot; data-to=&quot;P00002-00004-gateway-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-01&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 83 V 108 H 229 V 141&quot;/&gt;
+      &lt;path d=&quot;M 229 83 V 108 H 229 V 141&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-02&quot; data-from=&quot;P00002-00004-task-01&quot; data-to=&quot;P00002-00004-task-02&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-02&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 343 V 368 H 229 V 401&quot;/&gt;
+      &lt;path d=&quot;M 229 343 V 368 H 229 V 401&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-03&quot; data-from=&quot;P00002-00004-task-02&quot; data-to=&quot;P00002-00004-task-03&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-03&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 457 V 482 H 229 V 529&quot;/&gt;
+      &lt;path d=&quot;M 229 457 V 482 H 229 V 529&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-05&quot; data-from=&quot;P00002-00004-task-03&quot; data-to=&quot;P00002-00004-gateway-02&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-05&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 585 V 610 H 229 V 643&quot;/&gt;
+      &lt;path d=&quot;M 229 585 V 610 H 229 V 643&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-06&quot; data-from=&quot;P00002-00004-gateway-01&quot; data-to=&quot;P00002-00004-task-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-06 · 依頼された手動公開の操作が残っている · input.manualRelease == true&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 222 H 229 V 287&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 222 H 229 V 287&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+      &lt;text x=&quot;241&quot; y=&quot;258&quot; text-anchor=&quot;start&quot;&gt;依頼された手動公開の操作が残っている&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-07&quot; data-from=&quot;P00002-00004-gateway-01&quot; data-to=&quot;P00002-00004-task-03&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-07 · タグと Release の状態確認へ進む&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 236 H 492 V 504 H 229 V 529&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 236 H 492 V 504 H 229 V 529&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+      &lt;text x=&quot;480&quot; y=&quot;370&quot; text-anchor=&quot;end&quot;&gt;タグと Release の状態確認へ進む&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-08&quot; data-from=&quot;P00002-00004-gateway-02&quot; data-to=&quot;P00002-00004-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-08 · API または明示された報告で判定できる、もしくは未確認結果を記録する&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 699 V 724 H 460 V 910 H 229 V 935&quot;/&gt;
+      &lt;path d=&quot;M 229 699 V 724 H 460 V 910 H 229 V 935&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+      &lt;text x=&quot;448&quot; y=&quot;817&quot; text-anchor=&quot;end&quot;&gt;API または明示された報告で判定できる、もしくは未確認結果を記録する&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-09&quot; data-from=&quot;P00002-00004-gateway-02&quot; data-to=&quot;P00002-00004-task-04&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-09 · API で読めず、報告がタグ作成のみ · P00002-00004-task-03.needsUserReport == true&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 699 V 738 H 229 V 789&quot;/&gt;
+      &lt;path d=&quot;M 229 699 V 738 H 229 V 789&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+      &lt;text x=&quot;241&quot; y=&quot;760&quot; text-anchor=&quot;start&quot;&gt;API で読めず、報告がタグ作成のみ&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00004-flow-10&quot; data-from=&quot;P00002-00004-task-04&quot; data-to=&quot;P00002-00004-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00004-flow-10 · 人の回答を確認結果として返す&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 845 V 870 H 229 V 935&quot;/&gt;
+      &lt;path d=&quot;M 229 845 V 870 H 229 V 935&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+      &lt;text x=&quot;241&quot; y=&quot;905&quot; text-anchor=&quot;start&quot;&gt;人の回答を確認結果として返す&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;開始&quot; data-node=&quot;P00002-00004-start&quot; transform=&quot;translate(229 55)&quot; class=&quot;StartEvent&quot;&gt;
+      &lt;title&gt;P00002-00004-start&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;開始&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;StartEvent&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;依頼された手動公開の操作が残っているか&quot; data-node=&quot;P00002-00004-gateway-01&quot; transform=&quot;translate(229 169)&quot; class=&quot;ExclusiveGateway&quot;&gt;
+      &lt;title&gt;P00002-00004-gateway-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;依頼された手動公開の操作が残&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;っているか&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;ExclusiveGateway&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Release draft を作り tag を指定する&quot; data-node=&quot;P00002-00004-task-01&quot; transform=&quot;translate(229 315)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00004-task-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;Release draft を作り tag を&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;指定する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Release を Publish する&quot; data-node=&quot;P00002-00004-task-02&quot; transform=&quot;translate(229 429)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00004-task-02&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;Release を Publish する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;タグの参照先を照合し Release の状態を記録する&quot; data-node=&quot;P00002-00004-task-03&quot; transform=&quot;translate(229 557)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00004-task-03&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;タグの参照先を照合し Release&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;の状態を記録する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Release の状態が読めず、追加確認が必要か&quot; data-node=&quot;P00002-00004-gateway-02&quot; transform=&quot;translate(229 671)&quot; class=&quot;ExclusiveGateway&quot;&gt;
+      &lt;title&gt;P00002-00004-gateway-02&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;Release の状態が読めず、追加&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;確認が必要か&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;ExclusiveGateway&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;Release の公開状態を一度回答する&quot; data-node=&quot;P00002-00004-task-04&quot; transform=&quot;translate(229 817)&quot; class=&quot;UserTask&quot;&gt;
+      &lt;title&gt;P00002-00004-task-04&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;Release の公開状態を一度回答&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;する&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;UserTask&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;タグと Release の確認結果を返す&quot; data-node=&quot;P00002-00004-end&quot; transform=&quot;translate(229 963)&quot; class=&quot;EndEvent&quot;&gt;
+      &lt;title&gt;P00002-00004-end&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;タグと Release の確認結果を&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;返す&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;EndEvent&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;/svg&gt;&lt;/div&gt;
+  &lt;aside hidden aria-label=&quot;工程の詳細&quot;&gt;&lt;button id=&quot;close&quot;&gt;閉じる&lt;/button&gt;&lt;article data-panel=&quot;P00002-00004-start&quot; hidden&gt;
+      &lt;small&gt;StartEvent&lt;/small&gt;
+      &lt;h2&gt;開始&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-start&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-gateway-01&quot;&gt;
+      依頼された手動公開の操作が残っているか&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-gateway-01&quot; hidden&gt;
+      &lt;small&gt;ExclusiveGateway&lt;/small&gt;
+      &lt;h2&gt;依頼された手動公開の操作が残っているか&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-gateway-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;手動公開の明示的な依頼があり、利用者の操作が残っている場合に手動公開の経路を選びます。それ以外は `P00002-00004-task-03` へ進みます。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-task-01&quot;&gt;
+      Release draft を作り tag を指定する&lt;/button&gt;
+      &lt;div&gt;依頼された手動公開の操作が残っている&lt;/div&gt;
+      &lt;details&gt;&lt;summary&gt;条件式&lt;/summary&gt;&lt;code&gt;input.manualRelease == true&lt;/code&gt;&lt;/details&gt;
+    &lt;/li&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-task-03&quot;&gt;
+      タグの参照先を照合し Release の状態を記録する&lt;/button&gt;
+      &lt;div&gt;タグと Release の状態確認へ進む&lt;/div&gt;
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-task-01&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;Release draft を作り tag を指定する&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-task-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;この工程の操作と確認条件は下の「手順と判断」に従います。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-task-02&quot;&gt;
+      Release を Publish する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;,
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;input.mergeCommit&amp;quot;
+  },
+  &amp;quot;equals_inputs&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;tag&amp;quot;,
+    &amp;quot;tagCommit&amp;quot;: &amp;quot;mergeCommit&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;tag&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;tagCommit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;tag&amp;quot;,
+      &amp;quot;tagCommit&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-task-02&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;Release を Publish する&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-task-02&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;この工程の操作と確認条件は下の「手順と判断」に従います。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-task-03&quot;&gt;
+      タグの参照先を照合し Release の状態を記録する&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;,
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;input.mergeCommit&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;publicationEvidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;publicationEvidence&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-task-03&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;タグの参照先を照合し Release の状態を記録する&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-task-03&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;AI が、リモートの期待タグが照合済みの merge commit SHA を指すことを確認します。`git ls-remote` では期待タグの ref を確認し、注釈付きタグならそのタグが指すコミットの ref（末尾 `^{}`）を使います。期待タグが見つからない場合や参照先が一致しない場合は、確認結果を示して保留します。
+
+API で確認できず、報告がタグ作成までの場合だけ needsUserReport を true にします。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-gateway-02&quot;&gt;
+      Release の状態が読めず、追加確認が必要か&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;input.tag&amp;quot;,
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;input.mergeCommit&amp;quot;,
+    &amp;quot;version&amp;quot;: &amp;quot;input.version&amp;quot;
+  },
+  &amp;quot;equals_inputs&amp;quot;: {
+    &amp;quot;tag&amp;quot;: &amp;quot;tag&amp;quot;,
+    &amp;quot;tagCommit&amp;quot;: &amp;quot;mergeCommit&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;tag&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;tagCommit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      },
+      &amp;quot;releaseEvidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;needsUserReport&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;boolean&amp;quot;
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;tag&amp;quot;,
+      &amp;quot;tagCommit&amp;quot;,
+      &amp;quot;releaseEvidence&amp;quot;,
+      &amp;quot;needsUserReport&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-gateway-02&quot; hidden&gt;
+      &lt;small&gt;ExclusiveGateway&lt;/small&gt;
+      &lt;h2&gt;Release の状態が読めず、追加確認が必要か&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-gateway-02&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-end&quot;&gt;
+      タグと Release の確認結果を返す&lt;/button&gt;
+      &lt;div&gt;API または明示された報告で判定できる、もしくは未確認結果を記録する&lt;/div&gt;
+
+    &lt;/li&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-task-04&quot;&gt;
+      Release の公開状態を一度回答する&lt;/button&gt;
+      &lt;div&gt;API で読めず、報告がタグ作成のみ&lt;/div&gt;
+      &lt;details&gt;&lt;summary&gt;条件式&lt;/summary&gt;&lt;code&gt;P00002-00004-task-03.needsUserReport == true&lt;/code&gt;&lt;/details&gt;
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-task-04&quot; hidden&gt;
+      &lt;small&gt;人間 · UserTask&lt;/small&gt;
+      &lt;h2&gt;Release の公開状態を一度回答する&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-task-04&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;API で確認できず、報告がタグ作成までの場合に限り、Release も公開済みか一度だけ利用者に尋ねます。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00004-end&quot;&gt;
+      タグと Release の確認結果を返す&lt;/button&gt;
+      &lt;div&gt;人の回答を確認結果として返す&lt;/div&gt;
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;publication&amp;quot;: {
+        &amp;quot;enum&amp;quot;: [
+          &amp;quot;published&amp;quot;,
+          &amp;quot;unpublished&amp;quot;
+        ]
+      },
+      &amp;quot;evidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;publication&amp;quot;,
+      &amp;quot;evidence&amp;quot;
+    ]
+  },
+  &amp;quot;bindings&amp;quot;: null
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00004-end&quot; hidden&gt;
+      &lt;small&gt;EndEvent&lt;/small&gt;
+      &lt;h2&gt;タグと Release の確認結果を返す&lt;/h2&gt;
+      &lt;code&gt;P00002-00004-end&lt;/code&gt;
+
+
+
+
+    &lt;/article&gt;&lt;/aside&gt;&lt;/main&gt;
+
+  &lt;script&gt;
+  (function enableDetails() {
+    const panel = document.querySelector(&#39;aside&#39;);
+    const nodes = [...document.querySelectorAll(&#39;[data-node]&#39;)];
+    const close = document.getElementById(&#39;close&#39;);
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove(&#39;selected&#39;);
+      selected = node;
+      node.classList.add(&#39;selected&#39;);
+      for (const article of panel.querySelectorAll(&#39;article&#39;)) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? &#39;center&#39; : &#39;nearest&#39;, inline: &#39;nearest&#39;});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener(&#39;click&#39;, () =&gt; open(node, false));
+      node.addEventListener(&#39;keydown&#39;, event =&gt; {
+        if (event.key === &#39;Enter&#39; || event.key === &#39; &#39;) {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll(&#39;[data-target]&#39;)) {
+      button.onclick = () =&gt; open(nodes.find(node =&gt; node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () =&gt; {
+      panel.hidden = true;
+      selected.classList.remove(&#39;selected&#39;);
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener(&#39;keydown&#39;, event =&gt; {
+      if (event.key === &#39;Escape&#39; &amp;&amp; !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector(&#39;select&#39;);
+    const links = [...document.querySelectorAll(&#39;[data-edge]&#39;)];
+    const nodes = document.querySelectorAll(&#39;[data-node]&#39;);
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(&#39; &#39;).map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) =&gt; {
+        const active = indices.has(index);
+        link.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !active);
+        link.classList.toggle(&#39;active&#39;, active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector(&#39;.outcome&#39;);
+        if (!outcome) continue;
+        const shared = links.some(other =&gt; other.classList.contains(&#39;active&#39;)
+          &amp;&amp; other.dataset.from === link.dataset.from &amp;&amp; other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route &amp;&amp; !shared ? &#39;0.24&#39; : &#39;1&#39;;
+      }
+      for (const node of nodes) {
+        node.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener(&#39;change&#39;, highlight);
+    links.forEach((link, index) =&gt; link.addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = select.value === String(index) ? &#39;&#39; : String(index);
+      highlight();
+    }));
+    document.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = &#39;&#39;;
+      highlight();
+    });
+    highlight();
+  })();
+  &lt;/script&gt;&lt;/html&gt;
+</template><template id="diagram-P00002-00005">&lt;!doctype html&gt;
+  &lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;merge を検証して次の work branch を作る&lt;/title&gt;
+  &lt;style&gt;
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed=&quot;true&quot;] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted &gt; :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected &gt; * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  &lt;/style&gt;
+  &lt;h1&gt;merge を検証して次の work branch を作る&lt;/h1&gt;
+  &lt;header&gt;&lt;nav&gt;&lt;label for=&quot;route&quot;&gt;経路&lt;/label&gt;&lt;select id=&quot;route&quot;&gt;&lt;option value=&quot;&quot;&gt;全経路&lt;/option&gt;&lt;option value=&quot;0&quot; data-route=&quot;0 1&quot;&gt;開始 → PR のマージを検証し、次の作業ブランチを作る&lt;/option&gt;&lt;option value=&quot;1&quot; data-route=&quot;1&quot;&gt;PR のマージを検証し、次の作業ブランチを作る → 次の work branch を確認&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;all&quot; type=&quot;button&quot;&gt;全表示&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;&lt;div class=&quot;diagram&quot;&gt;&lt;svg aria-label=&quot;merge を検証して次の work branch を作る&quot; width=&quot;458&quot; height=&quot;358&quot;&gt;
+  &lt;defs&gt;&lt;marker id=&quot;arrow&quot; markerWidth=&quot;8&quot; markerHeight=&quot;8&quot; refX=&quot;7&quot; refY=&quot;4&quot; orient=&quot;auto&quot;&gt;
+  &lt;polygon points=&quot;0 0, 8 4, 0 8&quot; fill=&quot;#54748c&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+  &lt;g data-edge=&quot;P00002-00005-flow-01&quot; data-from=&quot;P00002-00005-start&quot; data-to=&quot;P00002-00005-task-01&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00005-flow-01&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 83 V 108 H 229 V 141&quot;/&gt;
+      &lt;path d=&quot;M 229 83 V 108 H 229 V 141&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+&lt;g data-edge=&quot;P00002-00005-flow-02&quot; data-from=&quot;P00002-00005-task-01&quot; data-to=&quot;P00002-00005-end&quot; class=&quot;forward&quot;&gt;
+      &lt;title&gt;P00002-00005-flow-02&lt;/title&gt;
+      &lt;path class=&quot;hit&quot; d=&quot;M 229 197 V 222 H 229 V 255&quot;/&gt;
+      &lt;path d=&quot;M 229 197 V 222 H 229 V 255&quot; marker-end=&quot;url(#arrow)&quot;/&gt;
+
+    &lt;/g&gt;
+  &lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;開始&quot; data-node=&quot;P00002-00005-start&quot; transform=&quot;translate(229 55)&quot; class=&quot;StartEvent&quot;&gt;
+      &lt;title&gt;P00002-00005-start&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;開始&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;StartEvent&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;PR のマージを検証し、次の作業ブランチを作る&quot; data-node=&quot;P00002-00005-task-01&quot; transform=&quot;translate(229 169)&quot; class=&quot;Task&quot;&gt;
+      &lt;title&gt;P00002-00005-task-01&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-10&quot;&gt;PR のマージを検証し、次の作&lt;/text&gt;&lt;text text-anchor=&quot;middle&quot; y=&quot;8&quot;&gt;業ブランチを作る&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;22&quot;&gt;Task&lt;/text&gt;
+    &lt;/g&gt;
+&lt;g role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;次の work branch を確認&quot; data-node=&quot;P00002-00005-end&quot; transform=&quot;translate(229 283)&quot; class=&quot;EndEvent&quot;&gt;
+      &lt;title&gt;P00002-00005-end&lt;/title&gt;
+
+      &lt;rect x=&quot;-127&quot; y=&quot;-28&quot; width=&quot;254&quot; height=&quot;56&quot; rx=&quot;9&quot;/&gt;
+      &lt;text text-anchor=&quot;middle&quot; y=&quot;-2&quot;&gt;次の work branch を確認&lt;/text&gt;
+      &lt;text class=&quot;kind&quot; text-anchor=&quot;middle&quot; y=&quot;17&quot;&gt;EndEvent&lt;/text&gt;
+    &lt;/g&gt;
+  &lt;/svg&gt;&lt;/div&gt;
+  &lt;aside hidden aria-label=&quot;工程の詳細&quot;&gt;&lt;button id=&quot;close&quot;&gt;閉じる&lt;/button&gt;&lt;article data-panel=&quot;P00002-00005-start&quot; hidden&gt;
+      &lt;small&gt;StartEvent&lt;/small&gt;
+      &lt;h2&gt;開始&lt;/h2&gt;
+      &lt;code&gt;P00002-00005-start&lt;/code&gt;
+
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00005-task-01&quot;&gt;
+      PR のマージを検証し、次の作業ブランチを作る&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00005-task-01&quot; hidden&gt;
+      &lt;small&gt;AI · Task&lt;/small&gt;
+      &lt;h2&gt;PR のマージを検証し、次の作業ブランチを作る&lt;/h2&gt;
+      &lt;code&gt;P00002-00005-task-01&lt;/code&gt;
+      &lt;h3&gt;作業指示&lt;/h3&gt;&lt;div class=&quot;instruction&quot;&gt;この工程の操作と確認条件は下の「手順と判断」に従います。&lt;/div&gt;
+
+      &lt;h3&gt;進む先&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;&lt;button data-target=&quot;P00002-00005-end&quot;&gt;
+      次の work branch を確認&lt;/button&gt;
+
+
+    &lt;/li&gt;&lt;/ul&gt;
+      &lt;details&gt;&lt;summary&gt;入出力・実行条件&lt;/summary&gt;&lt;pre&gt;{
+  &amp;quot;bindings&amp;quot;: {
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;input.mergeCommit&amp;quot;,
+    &amp;quot;pr&amp;quot;: &amp;quot;input.pr&amp;quot;,
+    &amp;quot;release&amp;quot;: &amp;quot;input.release&amp;quot;
+  },
+  &amp;quot;equals_inputs&amp;quot;: {
+    &amp;quot;mergeCommit&amp;quot;: &amp;quot;mergeCommit&amp;quot;
+  },
+  &amp;quot;output_schema&amp;quot;: {
+    &amp;quot;type&amp;quot;: &amp;quot;object&amp;quot;,
+    &amp;quot;properties&amp;quot;: {
+      &amp;quot;mergeCommit&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;pattern&amp;quot;: &amp;quot;^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$&amp;quot;
+      },
+      &amp;quot;branch&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      },
+      &amp;quot;evidence&amp;quot;: {
+        &amp;quot;type&amp;quot;: &amp;quot;string&amp;quot;,
+        &amp;quot;minLength&amp;quot;: 1
+      }
+    },
+    &amp;quot;required&amp;quot;: [
+      &amp;quot;mergeCommit&amp;quot;,
+      &amp;quot;branch&amp;quot;,
+      &amp;quot;evidence&amp;quot;
+    ]
+  }
+}&lt;/pre&gt;&lt;/details&gt;
+    &lt;/article&gt;&lt;article data-panel=&quot;P00002-00005-end&quot; hidden&gt;
+      &lt;small&gt;EndEvent&lt;/small&gt;
+      &lt;h2&gt;次の work branch を確認&lt;/h2&gt;
+      &lt;code&gt;P00002-00005-end&lt;/code&gt;
+
+
+
+
+    &lt;/article&gt;&lt;/aside&gt;&lt;/main&gt;
+
+  &lt;script&gt;
+  (function enableDetails() {
+    const panel = document.querySelector(&#39;aside&#39;);
+    const nodes = [...document.querySelectorAll(&#39;[data-node]&#39;)];
+    const close = document.getElementById(&#39;close&#39;);
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove(&#39;selected&#39;);
+      selected = node;
+      node.classList.add(&#39;selected&#39;);
+      for (const article of panel.querySelectorAll(&#39;article&#39;)) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? &#39;center&#39; : &#39;nearest&#39;, inline: &#39;nearest&#39;});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener(&#39;click&#39;, () =&gt; open(node, false));
+      node.addEventListener(&#39;keydown&#39;, event =&gt; {
+        if (event.key === &#39;Enter&#39; || event.key === &#39; &#39;) {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll(&#39;[data-target]&#39;)) {
+      button.onclick = () =&gt; open(nodes.find(node =&gt; node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () =&gt; {
+      panel.hidden = true;
+      selected.classList.remove(&#39;selected&#39;);
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener(&#39;keydown&#39;, event =&gt; {
+      if (event.key === &#39;Escape&#39; &amp;&amp; !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector(&#39;select&#39;);
+    const links = [...document.querySelectorAll(&#39;[data-edge]&#39;)];
+    const nodes = document.querySelectorAll(&#39;[data-node]&#39;);
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(&#39; &#39;).map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) =&gt; {
+        const active = indices.has(index);
+        link.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !active);
+        link.classList.toggle(&#39;active&#39;, active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector(&#39;.outcome&#39;);
+        if (!outcome) continue;
+        const shared = links.some(other =&gt; other.classList.contains(&#39;active&#39;)
+          &amp;&amp; other.dataset.from === link.dataset.from &amp;&amp; other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route &amp;&amp; !shared ? &#39;0.24&#39; : &#39;1&#39;;
+      }
+      for (const node of nodes) {
+        node.classList.toggle(&#39;muted&#39;, !!route &amp;&amp; !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener(&#39;change&#39;, highlight);
+    links.forEach((link, index) =&gt; link.addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = select.value === String(index) ? &#39;&#39; : String(index);
+      highlight();
+    }));
+    document.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      select.value = &#39;&#39;;
+      highlight();
+    });
+    highlight();
+  })();
+  &lt;/script&gt;&lt;/html&gt;
+</template>
+  <script>(function enableChildren() {
+    const dialog = document.getElementById('child-view');
+    const frame = dialog.querySelector('iframe');
+    const back = dialog.querySelector('button');
+    let origin;
+    let scroll;
+    for (const button of document.querySelectorAll('[data-child]')) {
+      button.onclick = () => {
+        origin = button;
+        scroll = [window.scrollX, window.scrollY];
+        const template = document.getElementById('diagram-' + button.dataset.child);
+        frame.title = button.closest('article').querySelector('h2').textContent;
+        frame.srcdoc = template.content.textContent;
+        dialog.showModal();
+        back.focus({preventScroll: true});
+      };
+    }
+    back.onclick = () => dialog.close();
+    dialog.onclose = () => {
+      frame.removeAttribute('srcdoc');
+      origin.focus({preventScroll: true});
+      window.scrollTo(...scroll);
+    };
+  })();
+  (function enableDetails() {
+    const panel = document.querySelector('aside');
+    const nodes = [...document.querySelectorAll('[data-node]')];
+    const close = document.getElementById('close');
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove('selected');
+      selected = node;
+      node.classList.add('selected');
+      for (const article of panel.querySelectorAll('article')) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? 'center' : 'nearest', inline: 'nearest'});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener('click', () => open(node, false));
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll('[data-target]')) {
+      button.onclick = () => open(nodes.find(node => node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () => {
+      panel.hidden = true;
+      selected.classList.remove('selected');
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector('select');
+    const links = [...document.querySelectorAll('[data-edge]')];
+    const nodes = document.querySelectorAll('[data-node]');
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(' ').map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) => {
+        const active = indices.has(index);
+        link.classList.toggle('muted', !!route && !active);
+        link.classList.toggle('active', active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector('.outcome');
+        if (!outcome) continue;
+        const shared = links.some(other => other.classList.contains('active')
+          && other.dataset.from === link.dataset.from && other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route && !shared ? '0.24' : '1';
+      }
+      for (const node of nodes) {
+        node.classList.toggle('muted', !!route && !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener('change', highlight);
+    links.forEach((link, index) => link.addEventListener('click', () => {
+      select.value = select.value === String(index) ? '' : String(index);
+      highlight();
+    }));
+    document.querySelector('button').addEventListener('click', () => {
+      select.value = '';
+      highlight();
+    });
+    highlight();
+  })();
+  </script></html>

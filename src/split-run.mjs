@@ -220,17 +220,21 @@ function report(state, model) {
   return { ...run, status: "waiting", next: { ...details, kind, answers } };
 }
 
+function eventVisit(kind, previous) {
+  const visit = previous?.visit ?? 0;
+  const begins = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(kind) ||
+    (kind === "partial-response" && previous?.kind !== "partial-response") ||
+    (kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(previous?.kind));
+  return begins ? visit + 1 : visit || 1;
+}
+
 function recordEvent(state, kind, key, details = {}) {
   const events = state.events ??= state.history.map((item, index) => ({
     sequence: index + 1, kind: "legacy", key: item
   }));
-  const prior = events.filter(event => event.key === key);
-  const latest = prior.at(-1);
-  const visit = Math.max(0, ...prior.map(event => event.visit ?? 0));
-  const startsVisit = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(kind) ||
-    kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(latest?.kind);
+  const previous = events.findLast(event => event.key === key);
   events.push({
-    sequence: events.length + 1, kind, key, visit: startsVisit ? visit + 1 : visit || 1,
+    sequence: events.length + 1, kind, key, visit: eventVisit(kind, previous),
     calls: state.frames.map(frame => frame.process + "#" + frame.call),
     ...details
   });
@@ -244,18 +248,14 @@ function prepareState(state, runId) {
     state.events = (state.history ?? []).map((key, index) => ({ sequence: index + 1, kind: "legacy", key }));
   }
   if (!Array.isArray(state.events)) throw new Error("Invalid run state events");
-  let visits = new Map();
-  let latestKinds = new Map();
+  const latest = new Map();
   for (const event of state.events) {
     if (!event || typeof event.key !== "string") throw new Error("Invalid run state event");
-    const visit = visits.get(event.key) ?? 0;
-    if (!Number.isSafeInteger(event.visit) || event.visit < 1) {
-      const startsVisit = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(event.kind) ||
-        event.kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(latestKinds.get(event.key));
-      event.visit = startsVisit ? visit + 1 : visit || 1;
-    }
-    visits.set(event.key, Math.max(visit, event.visit));
-    latestKinds.set(event.key, event.kind);
+    const previous = latest.get(event.key);
+    const expected = eventVisit(event.kind, previous);
+    // Older runs reused the prior visit on re-entry via a partial answer.
+    if (!Number.isSafeInteger(event.visit) || event.visit < expected) event.visit = expected;
+    latest.set(event.key, event);
   }
   if (state.revision === undefined) state.revision = state.events?.length ?? state.history?.length ?? 0;
   if (!Number.isSafeInteger(state.revision) || state.revision < 0) throw new Error("Invalid run state revision");
@@ -282,9 +282,9 @@ async function historyDiagram(state, process) {
   for (const event of historyReport(state).events) {
     if (!event.key.startsWith(prefix)) continue;
     const id = event.key.slice(prefix.length);
-    if (["start", "flow", "call", "completed", "end", "legacy"].includes(event.kind)) {
+    if (["start", "flow", "call", "completed", "end", "legacy", "partial-response", "effect-started", "reconciled"].includes(event.kind)) {
       visited.add(id);
-      visits.set(id, (visits.get(id) ?? 0) + 1);
+      visits.set(id, event.visit);
     }
     if (event.kind === "flow" && event.to?.startsWith(prefix)) visited.add(event.to.slice(prefix.length));
   }

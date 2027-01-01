@@ -4,6 +4,14 @@
 
 AI が間違えたときも、確認済みの作業や人の判断を活かし、必要な工程だけをやり直せることを目指します。[設計思想](docs/process-design.md) に、結果の確かめ方と人に判断を戻す基準をまとめています。
 
+## 既存の Agent Skill に BPMN を組み込む
+
+「miku-bpmn で、既存の skill の保存処理を BPMN 化して。今までと同じ依頼で動くようにして」と頼めます。対象の SKILL.md、参照文書、実装をたどり、既存の呼び出し口に工程を接続します。作業履歴がなくても、現行の仕様と実装から始められます。
+
+たとえば activity 保存では、既存の指示で保存の要否と対象を決め、BPMN が新規作成、更新、競合後の再判断を進めます。移行前後の比較では、保存内容や重複の有無、競合したときに他の更新を保持できるかを確認します。[既存機能への適用手順](skills/igapyon-miku-bpmn/references/skill-integration.md)
+
+daybook への適用で整理した、通常起動からの呼び出し、配布環境での依存解決、書き込み後の再開、既存の承認手順を保つための注意点も、[既存機能への適用手順](skills/igapyon-miku-bpmn/references/skill-integration.md#connect-startup-and-operation-entry-points) にまとめています。
+
 ## 導入
 
 作業記録から手順を見つける場合や、実行結果を activity に残す場合は、先に `igapyon-miku-daybook` を Codex に配置します。[miku-daybook の導入手順](https://github.com/igapyon/miku-daybook-skills/blob/devel/README.md#導入)
@@ -87,6 +95,12 @@ P00002 の実行例には、miku-bpmn v0.5.0 の版数更新、Release 公開の
 旧 Markdown 形式から外部ビューア用の `.bpmn` を書き出す機能は今後の検討事項です。その他の検討項目は [TODO.md](TODO.md#これから決めること) にあります。
 
 ## 開発
+
+### miku-daybook-skills との互換性
+
+miku-daybook-skills は、通常起動の `DaybookStartup` と activity 保存の `ActivitySave` で、本リポジトリの `src/cli.mjs` をすでに利用しています。
+
+`split-run` の引数や応答形式、BPMN の分岐条件や終了時の挙動を変更するときは、daybook の起動・保存への影響を確認してください。既存の呼び出し方との互換性を保ち、互換性を変更する必要がある場合は、miku-daybook-skills 側の対応と適用順を調整してください。
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
 - [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.7.0`（対応タグ `v0.7.0`）です。

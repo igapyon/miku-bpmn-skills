@@ -26,9 +26,15 @@ In a Git repository, confirm that the intended path is ignored before writing, f
 
 Keep files needed for resumption or recovery until the work is complete. Save deliverables at their designated destinations.
 
+## Execution formats and routing
+
+The [markdown-v2 step profile](markdown-format.md) supports embedded steps. In split-v1, use Call Activities for child processes. The split-run CLI rejects embedded Sub-Processes and parallel gateways. An XML parser or diagram may still recognize these elements.
+
+For split-v1, follow the route selected by the CLI. If conditions overlap, a required value is missing or invalid, or no condition matches and there is no default, report the problem. Do not select a branch by its visual position.
+
 ## Embedded Sub-Processes
 
-Enter an embedded Sub-Process at its own start event and follow its local Sequence Flows. Keep a frame for each invocation containing the parent task ID, invocation number, mapped inputs, current child position, and expected outputs. A pause retains that frame and the pending question. On completion, check the child completion conditions, map the returned values, mark that invocation complete, and resume the parent at its outgoing Sequence Flow. A completed invocation is reused only for the same inputs and evidence. Keep the guidance preference across the boundary. Apply the same rules to Call Activities; do not pause merely because a child returned.
+For markdown-v2 embedded steps, enter an embedded Sub-Process at its own start event and follow its local Sequence Flows. Keep a frame for each invocation containing the parent task ID, invocation number, mapped inputs, current child position, and expected outputs. A pause retains that frame and the pending question. On completion, check the child completion conditions, map the returned values, mark that invocation complete, and resume the parent at its outgoing Sequence Flow. A completed invocation is reused only for the same inputs and evidence. Keep the guidance preference across the boundary. Apply the same rules to Call Activities; do not pause merely because a child returned.
 
 ## Guide human operations
 

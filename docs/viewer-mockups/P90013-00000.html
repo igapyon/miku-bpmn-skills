@@ -1,0 +1,486 @@
+<!doctype html>
+  <html lang="ja"><meta charset="utf-8"><title>P90013-00000</title>
+  <style>
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed="true"] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted > :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected > * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  </style>
+  <h1>P90013-00000</h1>
+  <header><nav><label for="route">経路</label><select id="route"><option value="">全経路</option><option value="0" data-route="0 1 2 3">開始 → 版数取得</option><option value="1" data-route="1 2 3">版数取得 → 版数を提案</option><option value="2" data-route="2 3">版数を提案 → 利用者に確認</option><option value="3" data-route="3">利用者に確認 → 回答</option><option value="4" data-route="4 7">approve → 版数更新</option><option value="5" data-route="2 3 5">↩ revise → 版数を提案</option><option value="6" data-route="6">cancel → 中止</option><option value="7" data-route="7">版数更新 → 完了</option></select>
+  <button id="all" type="button">全表示</button></nav><section id="player">
+      <button id="replay">実行履歴</button>
+      <button id="prev" aria-label="前の時点">◀</button>
+      <input id="step" type="range" min="1" max="9" value="1" aria-label="履歴の時点">
+      <button id="next" aria-label="次の時点">▶</button>
+      <output id="progress"></output>
+      <select id="events" aria-label="履歴一覧"><option data-current="Start" data-flows="">1. 開始</option><option data-current="Read" data-flows="Begin">2. 版数取得</option><option data-current="Propose" data-flows="Loaded">3. 版数を提案</option><option data-current="Review" data-flows="Proposed">4. 利用者に確認</option><option data-current="Route" data-flows="Reviewed">5. 回答</option><option data-current="Propose" data-flows="FlowRevise">6. 版数を提案</option><option data-current="Review" data-flows="Proposed">7. 利用者に確認</option><option data-current="Route" data-flows="Reviewed">8. 回答</option><option data-current="Cancelled" data-flows="FlowCancel">9. 中止</option></select>
+    </section></header>
+  <main><div class="diagram"><svg aria-label="P90013-00000" width="832" height="874">
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+  <polygon points="0 0, 8 4, 0 8" fill="#54748c"/></marker></defs>
+  <g data-edge="Begin" data-from="Start" data-to="Read" class="forward">
+      <title>Begin</title>
+      <path class="hit" d="M 432 83 V 108 H 432 V 141"/>
+      <path d="M 432 83 V 108 H 432 V 141" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Loaded" data-from="Read" data-to="Propose" class="forward">
+      <title>Loaded</title>
+      <path class="hit" d="M 432 197 V 222 H 432 V 269"/>
+      <path d="M 432 197 V 222 H 432 V 269" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Proposed" data-from="Propose" data-to="Review" class="forward">
+      <title>Proposed</title>
+      <path class="hit" d="M 432 325 V 350 H 432 V 383"/>
+      <path d="M 432 325 V 350 H 432 V 383" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Reviewed" data-from="Review" data-to="Route" class="forward">
+      <title>Reviewed</title>
+      <path class="hit" d="M 432 439 V 464 H 432 V 497"/>
+      <path d="M 432 439 V 464 H 432 V 497" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="FlowApprove" data-from="Route" data-to="Write" class="forward">
+      <title>FlowApprove · approve · Review.decision == &quot;approve&quot;</title>
+      <path class="hit" d="M 432 553 V 578 H 261 V 657"/>
+      <path d="M 432 553 V 578 H 261 V 657" marker-end="url(#arrow)"/>
+      <text x="249" y="628" text-anchor="end">approve</text>
+    </g>
+<g data-edge="FlowRevise" data-from="Route" data-to="Propose" class="return">
+      <title>FlowRevise · revise · Review.decision == &quot;revise&quot;</title>
+      <path class="hit" d="M 432 553 V 592 H 30 V 297 H 305"/>
+      <path d="M 432 553 V 592 H 30 V 297 H 305" marker-end="url(#arrow)"/>
+      <text x="40" y="402.5" text-anchor="start">revise</text>
+    </g>
+<g data-edge="FlowCancel" data-from="Route" data-to="Cancelled" class="forward">
+      <title>FlowCancel · cancel · Review.decision == &quot;cancel&quot;</title>
+      <path class="hit" d="M 432 553 V 606 H 603 V 657"/>
+      <path d="M 432 553 V 606 H 603 V 657" marker-end="url(#arrow)"/>
+      <text x="615" y="628" text-anchor="start">cancel</text>
+    </g>
+<g data-edge="Updated" data-from="Write" data-to="Done" class="forward">
+      <title>Updated</title>
+      <path class="hit" d="M 261 713 V 738 H 261 V 771"/>
+      <path d="M 261 713 V 738 H 261 V 771" marker-end="url(#arrow)"/>
+
+    </g>
+  <g role="button" tabindex="0" aria-label="開始" data-node="Start" transform="translate(432 55)" class="StartEvent">
+      <title>Start</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">開始</text>
+      <text class="kind" text-anchor="middle" y="17">StartEvent</text>
+    </g>
+<g role="button" tabindex="0" aria-label="版数取得" data-node="Read" transform="translate(432 169)" class="ServiceTask">
+      <title>Read</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">版数取得</text>
+      <text class="kind" text-anchor="middle" y="17">ServiceTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="版数を提案" data-node="Propose" transform="translate(432 297)" class="Task">
+      <title>Propose</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">版数を提案</text>
+      <text class="kind" text-anchor="middle" y="17">Task</text>
+    </g>
+<g role="button" tabindex="0" aria-label="利用者に確認" data-node="Review" transform="translate(432 411)" class="UserTask">
+      <title>Review</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">利用者に確認</text>
+      <text class="kind" text-anchor="middle" y="17">UserTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="回答" data-node="Route" transform="translate(432 525)" class="ExclusiveGateway">
+      <title>Route</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">回答</text>
+      <text class="kind" text-anchor="middle" y="17">ExclusiveGateway</text>
+    </g>
+<g role="button" tabindex="0" aria-label="版数更新" data-node="Write" transform="translate(261 685)" class="ServiceTask">
+      <title>Write</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">版数更新</text>
+      <text class="kind" text-anchor="middle" y="17">ServiceTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="完了" data-node="Done" transform="translate(261 799)" class="EndEvent">
+      <title>Done</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">完了</text>
+      <text class="kind" text-anchor="middle" y="17">EndEvent</text>
+    </g>
+<g role="button" tabindex="0" aria-label="中止" data-node="Cancelled" transform="translate(603 685)" class="EndEvent">
+      <title>Cancelled</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">中止</text>
+      <text class="kind" text-anchor="middle" y="17">EndEvent</text>
+    </g>
+  </svg></div>
+  <aside hidden aria-label="工程の詳細"><button id="close">閉じる</button><article data-panel="Start" hidden>
+      <small>StartEvent</small>
+      <h2>開始</h2>
+      <code>Start</code>
+      <h3>作業指示</h3><div class="instruction">開始の位置です。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Read">
+      版数取得</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Read" hidden>
+      <small>自動 · ServiceTask</small>
+      <h2>版数取得</h2>
+      <code>Read</code>
+      <h3>作業指示</h3><div class="instruction">模擬ファイルの現在の版数を読み取ります。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Propose">
+      版数を提案</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;output_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;current&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;current&quot;
+    ],
+    &quot;additionalProperties&quot;: false
+  },
+  &quot;bindings&quot;: null
+}</pre></details>
+    </article><article data-panel="Propose" hidden>
+      <small>AI · Task</small>
+      <h2>版数を提案</h2>
+      <code>Propose</code>
+      <h3>作業指示</h3><div class="instruction">現在の版数を基に次の版数と理由を提示します。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Review">
+      利用者に確認</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;current&quot;: &quot;Read.current&quot;
+  },
+  &quot;output_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;proposed&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^[0-9]+[.][0-9]+[.][0-9]+$&quot;
+      },
+      &quot;reason&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;minLength&quot;: 1
+      }
+    },
+    &quot;required&quot;: [
+      &quot;proposed&quot;,
+      &quot;reason&quot;
+    ],
+    &quot;additionalProperties&quot;: false
+  }
+}</pre></details>
+    </article><article data-panel="Review" hidden>
+      <small>人間 · UserTask</small>
+      <h2>利用者に確認</h2>
+      <code>Review</code>
+      <h3>作業指示</h3><div class="instruction">現在値と提案、理由を示し、承認・再検討・中止を受け付けます。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Route">
+      回答</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;bindings&quot;: {
+    &quot;current&quot;: &quot;Read.current&quot;,
+    &quot;proposed&quot;: &quot;Propose.proposed&quot;,
+    &quot;reason&quot;: &quot;Propose.reason&quot;
+  }
+}</pre></details>
+    </article><article data-panel="Route" hidden>
+      <small>ExclusiveGateway</small>
+      <h2>回答</h2>
+      <code>Route</code>
+      <h3>作業指示</h3><div class="instruction">回答の位置です。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Write">
+      版数更新</button>
+      <div>approve</div>
+      <details><summary>条件式</summary><code>Review.decision == &quot;approve&quot;</code></details>
+    </li><li><button data-target="Propose">
+      ↩ 版数を提案</button>
+      <div>revise</div>
+      <details><summary>条件式</summary><code>Review.decision == &quot;revise&quot;</code></details>
+    </li><li><button data-target="Cancelled">
+      中止</button>
+      <div>cancel</div>
+      <details><summary>条件式</summary><code>Review.decision == &quot;cancel&quot;</code></details>
+    </li></ul>
+
+    </article><article data-panel="Write" hidden>
+      <small>自動 · ServiceTask</small>
+      <h2>版数更新</h2>
+      <code>Write</code>
+      <h3>作業指示</h3><div class="instruction">承認済みの値を模擬ファイルに反映します。</div>
+
+      <h3>進む先</h3><ul><li><button data-target="Done">
+      完了</button>
+
+
+    </li></ul>
+      <details><summary>入出力・実行条件</summary><pre>{
+  &quot;effect&quot;: &quot;external&quot;,
+  &quot;bindings&quot;: {
+    &quot;current&quot;: &quot;Read.current&quot;,
+    &quot;proposed&quot;: &quot;Propose.proposed&quot;,
+    &quot;decision&quot;: &quot;Review.decision&quot;
+  },
+  &quot;input_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;current&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;proposed&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;decision&quot;: {
+        &quot;const&quot;: &quot;approve&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;current&quot;,
+      &quot;proposed&quot;,
+      &quot;decision&quot;
+    ]
+  },
+  &quot;output_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;version&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;version&quot;
+    ],
+    &quot;additionalProperties&quot;: false
+  }
+}</pre></details>
+    </article><article data-panel="Done" hidden>
+      <small>EndEvent</small>
+      <h2>完了</h2>
+      <code>Done</code>
+      <h3>作業指示</h3><div class="instruction">完了の位置です。</div>
+
+
+
+    </article><article data-panel="Cancelled" hidden>
+      <small>EndEvent</small>
+      <h2>中止</h2>
+      <code>Cancelled</code>
+      <h3>作業指示</h3><div class="instruction">中止の位置です。</div>
+
+
+
+    </article></aside></main>
+
+  <script>
+  (function enableDetails() {
+    const panel = document.querySelector('aside');
+    const nodes = [...document.querySelectorAll('[data-node]')];
+    const close = document.getElementById('close');
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove('selected');
+      selected = node;
+      node.classList.add('selected');
+      for (const article of panel.querySelectorAll('article')) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? 'center' : 'nearest', inline: 'nearest'});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener('click', () => open(node, false));
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll('[data-target]')) {
+      button.onclick = () => open(nodes.find(node => node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () => {
+      panel.hidden = true;
+      selected.classList.remove('selected');
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector('select');
+    const links = [...document.querySelectorAll('[data-edge]')];
+    const nodes = document.querySelectorAll('[data-node]');
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(' ').map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) => {
+        const active = indices.has(index);
+        link.classList.toggle('muted', !!route && !active);
+        link.classList.toggle('active', active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector('.outcome');
+        if (!outcome) continue;
+        const shared = links.some(other => other.classList.contains('active')
+          && other.dataset.from === link.dataset.from && other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route && !shared ? '0.24' : '1';
+      }
+      for (const node of nodes) {
+        node.classList.toggle('muted', !!route && !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener('change', highlight);
+    links.forEach((link, index) => link.addEventListener('click', () => {
+      select.value = select.value === String(index) ? '' : String(index);
+      highlight();
+    }));
+    document.querySelector('button').addEventListener('click', () => {
+      select.value = '';
+      highlight();
+    });
+    highlight();
+  })();
+  (function enableHistory() {
+    const byId = id => document.getElementById(id);
+    const slider = byId('step');
+    const list = byId('events');
+    const nodes = document.querySelectorAll('[data-node]');
+    const links = document.querySelectorAll('[data-edge]');
+    const replay = byId('replay');
+    function reset() {
+      replay.setAttribute('aria-pressed', 'false');
+      for (const node of nodes) {
+        node.classList.remove('current');
+        node.querySelector('.count').textContent = '';
+      }
+    }
+    function show(index) {
+      slider.value = index;
+      const step = Number(slider.value);
+      list.selectedIndex = step - 1;
+      byId('route').value = '';
+      byId('route').dispatchEvent(new Event('change'));
+      replay.setAttribute('aria-pressed', 'true');
+      byId('prev').disabled = step === 1;
+      byId('next').disabled = step === list.length;
+      byId('progress').textContent = step + ' / ' + list.length;
+      const counts = new Map();
+      const passed = new Set();
+      for (const option of [...list.options].slice(0, step)) {
+        const { current, flows } = option.dataset;
+        counts.set(current, (counts.get(current) ?? 0) + 1);
+        for (const id of flows.split(' ')) passed.add(id);
+      }
+      for (const node of nodes) {
+        const id = node.dataset.node;
+        node.classList.toggle('muted', !counts.has(id));
+        node.classList.toggle('current', id === list.selectedOptions[0].dataset.current);
+        node.querySelector('.count').textContent = counts.has(id) ? counts.get(id) + '回' : '';
+      }
+      for (const link of links) {
+        const used = passed.has(link.dataset.edge);
+        link.classList.toggle('muted', !used);
+        link.classList.toggle('active', used);
+      }
+    }
+    byId('route').addEventListener('change', reset);
+    byId('all').addEventListener('click', reset);
+    for (const link of links) link.addEventListener('click', reset);
+    replay.onclick = () => show(slider.value);
+    byId('prev').onclick = () => show(Number(slider.value) - 1);
+    byId('next').onclick = () => show(Number(slider.value) + 1);
+    slider.oninput = () => show(slider.value);
+    list.onchange = () => show(list.selectedIndex + 1);
+    byId('progress').textContent = '1 / ' + list.length;
+    byId('prev').disabled = true;
+    byId('next').disabled = list.length === 1;
+  })();</script></html>

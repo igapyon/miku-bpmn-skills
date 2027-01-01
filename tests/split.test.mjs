@@ -470,6 +470,7 @@ test("confirmed unapplied external write can be retried with a new execution ID"
   const completed = events.filter(event => event.kind === "completed" && event.key === "P90013-00000#Write");
   assert.equal(completed.length, 1);
   assert.equal(completed[0].visit, starts[1].visit);
+  assert.match(run("history", runId, "--mermaid"), /版数更新 ×2/);
   assert.notEqual(retryResponseId, failedResponseId);
 });
 
@@ -507,4 +508,53 @@ test("unknown external write result stays pending without rerunning", t => {
   assert.equal(events.filter(event => event.kind === "effect-started").length, 1);
   assert.equal(events.some(event => event.kind === "reconciled"), false);
   assert.equal(events.some(event => event.kind === "completed" && event.key === "P90013-00000#Write"), false);
+});
+
+test("partial answers on a second child invocation share visit 2 across reloads", t => {
+  const { definitions, runs, run } = workspace(t, "tests/processes/s5a/P90006");
+  const base = join(definitions, "P90006-00000");
+  const xml = readFileSync(base + ".bpmn", "utf8");
+  const md = readFileSync(base + ".md", "utf8");
+  writeFileSync(base + ".bpmn", xml.replace('targetRef="End"/>',
+    'targetRef="Again"/>\n<bpmn:callActivity id="Again" calledElement="color:P90006-00001"/>\n' +
+    '<bpmn:sequenceFlow id="Finish" sourceRef="Again" targetRef="End"/>'));
+  const call = md.slice(md.indexOf("## 色"), md.indexOf("## 完了"));
+  writeFileSync(base + ".md", md + "\n" + call.replace("ChooseColor", "Again") + "<!-- miku:anchor Finish -->\n");
+  let state = JSON.parse(run("start", base + ".bpmn", "--inputs", '{"label":"F2-19"}'));
+  const { runId } = state;
+  function answer(value, ...flags) {
+    state = JSON.parse(run("respond", runId, state.next.responseId, "--value", JSON.stringify(value), ...flags));
+  }
+  answer({color:"blue", note:"first"});
+  answer({color:"青"}, "--partial");
+  answer({color:"青"}, "--partial");
+  const visits = () => JSON.parse(run("history", runId)).events
+    .filter(e => e.key.endsWith("#Choose")).map(e => e.visit);
+  assert.deepEqual(visits(), [1, 2, 2]);
+  const diagram = () => run("history", runId, "--mermaid", "--process", "P90006-00001");
+  assert.match(diagram(), /×2/);
+  answer({note:"second"});
+  assert.equal(state.status, "finished");
+  assert.equal(state.results.ChooseColor.results.Choose.note, "first");
+  assert.equal(state.results.Again.results.Choose.note, "second");
+  assert.deepEqual(visits(), [1, 2, 2, 2]);
+  const file = join(runs, runId + ".json");
+  const old = JSON.parse(readFileSync(file, "utf8"));
+  for (const e of old.events) if (e.key.endsWith("#Choose")) e.visit = 1;
+  writeFileSync(file, JSON.stringify(old));
+  assert.deepEqual(visits(), [1, 2, 2, 2]);
+  assert.match(diagram(), /×2/);
+  assert.equal(readFileSync(file, "utf8"), JSON.stringify(old));
+});
+
+test("split-check and start both reject an unreachable child step", t => {
+  const { definitions, run } = workspace(t, "tests/processes/s5a/P90006");
+  const child = join(definitions, "P90006-00001");
+  const xml = readFileSync(child + ".bpmn", "utf8");
+  writeFileSync(child + ".bpmn", xml.replace("</bpmn:process>",
+    '<bpmn:endEvent id="Unused"/></bpmn:process>'));
+  writeFileSync(child + ".md", readFileSync(child + ".md", "utf8") + "\n<!-- miku:anchor Unused -->\n");
+  cli("check", child + ".bpmn");
+  assert.throws(() => cli("split-check", definitions), /Unreachable step Unused/);
+  assert.throws(() => run("start", join(definitions, "P90006-00000.bpmn")), /Unreachable step Unused/);
 });

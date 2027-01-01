@@ -1,0 +1,119 @@
+[
+  {
+    "node": "Node0",
+    "edges": [],
+    "message": "リリース準備を開始"
+  },
+  {
+    "node": "Node1",
+    "edges": [
+      "Flow0"
+    ],
+    "message": "最初の変更案を提出"
+  },
+  {
+    "node": "Node2",
+    "edges": [
+      "Flow1"
+    ],
+    "message": "担当者が差分を確認"
+  },
+  {
+    "node": "Node3",
+    "edges": [
+      "Flow2"
+    ],
+    "message": "修正を依頼。変更案へ戻ります"
+  },
+  {
+    "node": "Node1",
+    "edges": [
+      "Flow3"
+    ],
+    "message": "指摘を反映して再提出"
+  },
+  {
+    "node": "Node2",
+    "edges": [
+      "Flow1"
+    ],
+    "message": "修正内容を再レビュー"
+  },
+  {
+    "node": "Node3",
+    "edges": [
+      "Flow2"
+    ],
+    "message": "承認。並列作業へ進みます"
+  },
+  {
+    "node": "Node4",
+    "edges": [
+      "Flow4",
+      "Flow5",
+      "Flow6"
+    ],
+    "message": "検査と公開文の作成を開始"
+  },
+  {
+    "node": "Node6",
+    "edges": [
+      "Flow8"
+    ],
+    "message": "公開文が完成。合流点で検査を待機"
+  },
+  {
+    "node": "Node5",
+    "edges": [],
+    "message": "初回の検査で版数の不一致を検出"
+  },
+  {
+    "node": "Node7",
+    "edges": [
+      "Flow7"
+    ],
+    "message": "不合格。配布物だけを修正します"
+  },
+  {
+    "node": "Node8",
+    "edges": [
+      "Flow9"
+    ],
+    "message": "版数を修正。公開文は完成済みです"
+  },
+  {
+    "node": "Node5",
+    "edges": [
+      "Flow10"
+    ],
+    "message": "修正した ZIP を再検査"
+  },
+  {
+    "node": "Node7",
+    "edges": [
+      "Flow7"
+    ],
+    "message": "合格。両方の結果がそろいました"
+  },
+  {
+    "node": "Node9",
+    "edges": [
+      "Flow11"
+    ],
+    "message": "合流完了。公開の判断へ進みます"
+  },
+  {
+    "node": "Node10",
+    "edges": [
+      "Flow12"
+    ],
+    "message": "担当者が公開を確定"
+  },
+  {
+    "node": "Node11",
+    "edges": [
+      "Flow13"
+    ],
+    "message": "公開が完了しました"
+  }
+]
