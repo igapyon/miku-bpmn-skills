@@ -103,7 +103,7 @@ miku-daybook-skills は、通常起動の `DaybookStartup` と activity 保存�
 `split-run` の引数や応答形式、BPMN の分岐条件や終了時の挙動を変更するときは、daybook の起動・保存への影響を確認してください。既存の呼び出し方との互換性を保ち、互換性を変更する必要がある場合は、miku-daybook-skills 側の対応と適用順を調整してください。
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。Codex で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.7.0`（対応タグ `v0.7.0`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.8.0`（対応タグ `v0.8.0`）です。
 - 開発環境では `npm ci --ignore-scripts` で依存を導入します。配布 ZIP には Node.js で直接実行できる単一の `scripts/miku-bpmn.mjs` を同梱します。
 - `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`docs/process-file-format.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。
