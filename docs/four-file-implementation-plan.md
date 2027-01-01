@@ -9,13 +9,13 @@
 ### S0　変更前の状態を固定する
 
 - [ ] リポジトリ直下で git status --short、git diff、git diff --cached と Node.js の版を確認。Node.js 22 以上を使用。作成時点で src/cli.mjs、run.mjs、runtime.mjs、既存資料、試験に作業中の変更があり、src/state-lock.mjs は未追跡。現在の内容を読み、作業中の変更を保持する。HEAD だけを基準に戻さない。
-- [ ] [既存実装計画](process-implementation-plan.md)、[試験台本](../tests/README.md)、[Markdown 仕様](../skills/igapyon-miku-bpmn/references/markdown-format.md) を確認。P90013 の新たな使用があれば未使用番号に揃える。依存がなければ npm ci --ignore-scripts。npm test の初期結果と既知の失敗を記録。
+- [ ] [既存実装計画](process-implementation-plan.md)、[試験台本](https://github.com/igapyon/miku-bpmn/blob/devel/tests/README.md)、[Markdown 仕様](../skills/igapyon-miku-bpmn/references/markdown-format.md) を確認。P90013 の新たな使用があれば未使用番号に揃える。依存がなければ npm ci --ignore-scripts。npm test の初期結果と既知の失敗を記録。
 - [ ] 新規試験は tests/*.test.mjs に置く。試験データと実行状態を分離し、各試験は独立した一時ディレクトリを使う。
 
 ### S1　仕様と見本を先に作る
 
 - [ ] docs/process-file-format.md を作る。新形式の Markdown 冒頭に専用マーカー `<!-- miku-bpmn: split-v1 -->` を置く案を採用。旧構文の並行サポートは任意。マーカー付きで XML が欠けたらエラー。同一工程の埋め込み XML や遷移の重複指定も拒否する。
-- [ ] tests/processes/P90013/ に P90013-00000 の4ファイルを置く。基底名、XML process の id、Markdown の process 見出し ID を一致させる。既存の見出し形式を流用し、例として `## 次の版数を提案 [miku:bpmn:task:Propose]` の直下に本文と miku ブロックを書く。Service Task の型を新形式で追加する。
+- [ ] skills/igapyon-miku-bpmn/examples/split/P90013/ に P90013-00000 の4ファイルを置く。基底名、XML process の id、Markdown の process 見出し ID を一致させる。既存の見出し形式を流用し、例として `## 次の版数を提案 [miku:bpmn:task:Propose]` の直下に本文と miku ブロックを書く。Service Task の型を新形式で追加する。
 - [ ] 次表から XML と Markdown を作成する。最初の .mmd は期待図として人が照合し、S3 で生成物に置き換える。.mjs は S5 まで実行しない。試験専用の version.json の初期値は `{"version":"1.2.3"}`。実行ごとに別のコピーを使う。
 
 | XML ID | 要素 | 入力から出力への処理 | 次 |
@@ -47,7 +47,7 @@
 
 - [ ] XML の process、対象ノード、全辺が md と生成済み mmd に各1回現れること。本文を省略した要素にも注記を置く。mjs は Service Task ごとに必須。人の判断や辺に空関数を作らない。例として FlowRevise は Route から Propose へ戻る辺。md には判断の意味を記し、遷移条件を再定義しない。
 - [ ] src/anchors.mjs に位置索引を実装。キーから各ファイルの相対パス、1始まりの開始行と終了行を引き、逆にファイルと行から最も内側の宣言を返す。XML は名前空間、複数行属性、同一行の複数要素に対応し、曖昧なら列指定を要求。Markdown のコード例、JS の文字列内の偽コメントを無視。JS は実行せず構文解析し、必要な依存は配布 CLI に同梱する。行番号は毎回算出し、永続 ID に含めない。
-- [ ] CLI 案 `locate tests/processes/P90013/P90013-00000.mjs --id Read` と `locate FILE --line N` を全拡張子で提供。結果は正規キーと対応する file:line 一覧。対象外は not-applicable、任意の図が未生成なら not-generated、必須位置の欠落や重複はエラー。生成前にも検査できるよう mermaid は古い図を入力に使わない。
+- [ ] CLI 案 `locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.mjs --id Read` と `locate FILE --line N` を全拡張子で提供。結果は正規キーと対応する file:line 一覧。対象外は not-applicable、任意の図が未生成なら not-generated、必須位置の欠落や重複はエラー。生成前にも検査できるよう mermaid は古い図を入力に使わない。
 - [ ] tests/anchors.test.mjs で Read の4方向の往復、FlowRevise の3方向、同名の子 ID、先頭行追加、表示名変更、重複、孤立、型違い、誤った関数登録を確認。S3 で図のコメントと実際の辺の対応も比較。S4 で現在キーと通過した辺のキーをイベントに記録し、同じキーの再訪は実行 ID と訪問番号で区別する。
 
 ### S2　読み込みと検証
@@ -67,16 +67,16 @@
 リポジトリ直下からの受け入れ操作案
 
 ```sh
-node src/cli.mjs check tests/processes/P90013/P90013-00000.bpmn
-node src/cli.mjs inspect tests/processes/P90013/P90013-00000.bpmn
-node src/cli.mjs mermaid tests/processes/P90013/P90013-00000.bpmn
-node src/cli.mjs mermaid tests/processes/P90013/P90013-00000.bpmn --check
+node src/cli.mjs check skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node src/cli.mjs inspect skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node src/cli.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node src/cli.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn --check
 npm test
 ```
 
 ### S4　XML から実行し、待機と再開を確かめる
 
-- [ ] src/run.mjs の loadDefinitions でマーカーを識別。既存の短縮 ID 解決を維持。run start P90013 --definition-root tests/processes/P90013 を入口とする。run next と run respond の既存引数を維持し、試験ごとに同じ --run-dir を全操作に渡す。
+- [ ] src/run.mjs の loadDefinitions でマーカーを識別。既存の短縮 ID 解決を維持。run start P90013 --definition-root skills/igapyon-miku-bpmn/examples/split/P90013 を入口とする。run next と run respond の既存引数を維持し、試験ごとに同じ --run-dir を全操作に渡す。
 - [ ] src/runtime.mjs の expand は子工程を列に展開し、子の分岐を制限している。新形式は現在 ID と出辺で進める。既存の契約検証、イベント記録、応答 ID、状態ロックは共有。最初は Read と Write に試験用の代替処理を注入する。
 - [ ] 記録に形式版、定義一覧と署名、現在 ID、訪問番号、入出力、呼び出し元と復帰先を含める。署名には親子の md、bpmn、使用する mjs を含め、生成図は除外。非対応の旧記録は変更せず形式差を報告。定義変更時は対象を示して停止する。
 - [ ] Review で人を待ち、再検討時は古い承認を無効化。再訪ごとに応答 ID を更新。重複応答と並行更新を拒否。next の反復では副作用を起こさない。自動遷移だけの無限ループを検出する。

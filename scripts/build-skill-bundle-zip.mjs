@@ -1,3 +1,4 @@
+import './check-runtime.mjs';
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -49,8 +50,7 @@ try {
       fs.writeFileSync(destination, readme);
     } else if (file === "docs/process-file-format.md") {
       const guide = fs.readFileSync(source, "utf8")
-        .replaceAll("node src/cli.mjs", `node ${skill}/scripts/miku-bpmn.mjs`)
-        .replaceAll("tests/processes", `${skill}/examples/split`);
+        .replaceAll("node src/cli.mjs", `node ${skill}/scripts/miku-bpmn.mjs`);
       fs.writeFileSync(destination, guide);
     } else {
       fs.copyFileSync(source, destination);
@@ -67,18 +67,13 @@ try {
     },
   });
 
-  fs.cpSync(
-    path.join(root, "tests/processes/P90013"),
-    path.join(contents, skill, "examples", "split", "P90013"),
-    { recursive: true }
-  );
-
   const bundledCli = path.join(contents, skill, "scripts/miku-bpmn.mjs");
-  execFileSync(process.execPath, [path.join(root, "scripts/build-cli.mjs"), bundledCli], { stdio: "inherit" });
+
   for (const directory of ["bpmn", "split"]) {
     const result = execFileSync(process.execPath, [
       bundledCli, "split-check", path.join(contents, skill, "examples", directory)
     ], { encoding: "utf8" });
+    if (directory === "bpmn" && JSON.parse(result).definitions !== 22) throw Error("Unexpected example count");
     console.log("Checked " + JSON.parse(result).definitions + " definitions in examples/" + directory);
   }
 

@@ -14,9 +14,9 @@ Mermaid のソースには生成時に `%% miku:anchor Read` が入ります。
 ソースではリポジトリ直下、配布 ZIP では展開先の直下で実行します。
 
 ```sh
-node src/cli.mjs check tests/processes/P90013/P90013-00000.bpmn
-node src/cli.mjs mermaid tests/processes/P90013/P90013-00000.bpmn
-node src/cli.mjs locate tests/processes/P90013/P90013-00000.mjs --id Read
+node src/cli.mjs check skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node src/cli.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node src/cli.mjs locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.mjs --id Read
 ```
 
 `mermaid --check` で生成差分を確認できます。locate は `--line` でも参照できます。
@@ -42,7 +42,7 @@ printf '%s\n' '{"version":"1.2.3"}' > "$work/version.json"
 ```
 
 ```sh
-node src/cli.mjs split-run start tests/processes/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
+node src/cli.mjs split-run start skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
 node src/cli.mjs split-run next RUN_ID --run-dir "$work/runs"
 node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
 node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
@@ -55,7 +55,7 @@ node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir
 --allow-handlers は読取・更新工程で個別モジュールに Node.js の権限を与えます。
 ローカルで内容を確認した定義に対して使ってください。
 
-[親定義の見本](../tests/processes/P90013/P90013-00001.bpmn) を指定すると、
+[親定義の見本](../skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00001.bpmn) を指定すると、
 目的の確認、子プロセスでの版数更新、親での結果報告の順に進みます。
 子を中止したときも親に戻り、報告工程で子の終了位置を確認できます。
 
@@ -253,7 +253,7 @@ split-check に定義のディレクトリを指定すると、子ディレク�
 理由をまとめて報告し、異常終了します。検査中に個別の .mjs は実行しません。
 
     node src/cli.mjs split-check skills/igapyon-miku-bpmn/examples/bpmn
-    node src/cli.mjs split-check tests/processes
+    node src/cli.mjs split-check skills/igapyon-miku-bpmn/examples/split
 
 配布 ZIP のビルドでは、収録予定の CLI とファイルだけを使って
 同梱例と P90013 を検査してから ZIP にします。外部のサービスや Git 操作の
