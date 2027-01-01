@@ -1,0 +1,526 @@
+<!doctype html>
+  <html lang="ja"><meta charset="utf-8"><title>公開前レビュー</title>
+  <style>
+  body { margin: 24px; background: #f4f8fb; color: #19354a; font: 16px system-ui; }
+  svg { background: white; }
+  path { fill: none; stroke: #54748c; stroke-width: 2; }
+  .return path { stroke: #ae551c; stroke-dasharray: 6 3; }
+  text { fill: #19354a; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  rect { fill: white; stroke: #54748c; stroke-width: 2; }
+  .UserTask rect { stroke: #279ec5; stroke-width: 3; }
+  .operation { fill: #eef6fa; stroke: #9cb9cb; stroke-width: 1; }
+  .operation + text { stroke: none; font-size: 14px; }
+  .outcome { font-weight: 600; stroke-width: 9px; }
+  .kind { font-size: 11px; fill: #406278; }
+  header { position: sticky; top: 0; z-index: 1; background: #f4f8fb; }
+  #player { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:12px; }
+  .current rect { filter: drop-shadow(0 0 4px #eb9018); stroke-width: 4; }
+  .count { font-weight:600; fill:#007766; font-size:14px; }
+  #replay[aria-pressed="true"] { background:#00695d; color:white; }
+  button:disabled { opacity:.4; }
+  nav { background: #f4f8fb; padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  select, button { font: inherit; background: white; color: inherit; border: 1px solid #91aaba; border-radius: 6px; padding: 8px; cursor: pointer; }
+  select { max-width: 65vw; }
+  [data-edge] { cursor: pointer; }
+  [data-edge] .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+  .muted > :not(.outcome) { opacity: 0.24; }
+  .active path:not(.hit) { stroke: #007766; stroke-width: 3; }
+  .active .operation { fill: #cbf5e9; stroke: #007766; }
+  [data-edge]:hover path:not(.hit) { stroke: #007766; }
+  main { display:flex; align-items:flex-start; gap:18px; }
+  .diagram { overflow:auto; max-height:calc(100dvh - 165px); }
+  aside { flex:0 0 min(350px, 34vw); box-sizing:border-box; max-height:calc(100dvh - 165px); overflow:auto; background:white; border:1px solid #d8e4ec; border-radius:10px; padding:18px; overflow-wrap:anywhere; line-height:1.55; }
+  aside h2 { font-size:20px; margin:8px 0 0; }
+  aside h3 { font-size:15px; margin:22px 0 6px; }
+  aside small, aside code { color:#46647b; }
+  aside ul { list-style:none; padding:0; margin:0; }
+  aside li { margin-bottom:14px; }
+  aside li button { color:#00695d; text-align:left; border:0; padding:3px 0; text-decoration:underline; }
+  aside summary { cursor:pointer; color:#365c77; }
+  aside pre, .instruction { white-space:pre-wrap; font-size:14px; }
+  #close { float:right; padding:4px 9px; font-size:14px; }
+  [data-node] { cursor:pointer; }
+  [data-node]:focus-visible, [data-node].selected { outline:3px solid #008473; outline-offset:4px; }
+  [data-node].selected > * { opacity:1; }
+  @media (max-width:850px) {
+    main { flex-direction:column; }
+    .diagram { width:100%; }
+    main:has(aside:not([hidden])) .diagram { max-height:40dvh; }
+    aside { width:100%; flex:auto; max-height:32dvh; }
+  }
+  [data-child] { margin-top:8px; background:#00695d; color:white; }
+  dialog { width:96vw; height:94dvh; max-width:96vw; max-height:94dvh; padding:0; border:0; border-radius:12px; background:#f4f8fb; color:inherit; }
+  dialog::backdrop { background:#0b233a88; }
+  dialog button { margin:10px 18px; }
+  iframe { display:block; width:100%; height:calc(100% - 65px); border:0; }
+  body:has(dialog[open]) { overflow:hidden; }
+  </style>
+  <h1>公開前レビュー</h1>
+  <header><nav><label for="route">経路</label><select id="route"><option value="">全経路</option><option value="0" data-route="0 1 2">開始 → 変更案を整える</option><option value="1" data-route="1 2">変更案を整える → 変更案をレビュー</option><option value="2" data-route="2">変更案をレビュー → 承認の判断</option><option value="3" data-route="1 2 3">↩ 差し戻し → 変更案を整える</option><option value="4" data-route="4">承認 → 並列開始</option><option value="5" data-route="5 7">並列開始 → 配布物を検査</option><option value="6" data-route="6 8">並列開始 → 公開文を作成</option><option value="7" data-route="7">配布物を検査 → 検査結果</option><option value="8" data-route="8">公開文が完成 → 並列合流</option><option value="9" data-route="9">不合格 → 配布物を修正</option><option value="10" data-route="7 9 10">↩ 再検査 → 配布物を検査</option><option value="11" data-route="11">合格 → 並列合流</option><option value="12" data-route="12 13">並列合流 → 公開を確定</option><option value="13" data-route="13">公開を確定 → 終了</option></select>
+  <button id="all" type="button">全表示</button></nav><section id="player">
+      <button id="replay">模擬履歴</button>
+      <button id="prev" aria-label="前の時点">◀</button>
+      <input id="step" type="range" min="1" max="17" value="1" aria-label="履歴の時点">
+      <button id="next" aria-label="次の時点">▶</button>
+      <output id="progress"></output>
+      <select id="events" aria-label="履歴一覧"><option data-current="Node0" data-flows="">1. リリース準備を開始</option><option data-current="Node1" data-flows="Flow0">2. 最初の変更案を提出</option><option data-current="Node2" data-flows="Flow1">3. 担当者が差分を確認</option><option data-current="Node3" data-flows="Flow2">4. 修正を依頼。変更案へ戻ります</option><option data-current="Node1" data-flows="Flow3">5. 指摘を反映して再提出</option><option data-current="Node2" data-flows="Flow1">6. 修正内容を再レビュー</option><option data-current="Node3" data-flows="Flow2">7. 承認。並列作業へ進みます</option><option data-current="Node4" data-flows="Flow4 Flow5 Flow6">8. 検査と公開文の作成を開始</option><option data-current="Node6" data-flows="Flow8">9. 公開文が完成。合流点で検査を待機</option><option data-current="Node5" data-flows="">10. 初回の検査で版数の不一致を検出</option><option data-current="Node7" data-flows="Flow7">11. 不合格。配布物だけを修正します</option><option data-current="Node8" data-flows="Flow9">12. 版数を修正。公開文は完成済みです</option><option data-current="Node5" data-flows="Flow10">13. 修正した ZIP を再検査</option><option data-current="Node7" data-flows="Flow7">14. 合格。両方の結果がそろいました</option><option data-current="Node9" data-flows="Flow11">15. 合流完了。公開の判断へ進みます</option><option data-current="Node10" data-flows="Flow12">16. 担当者が公開を確定</option><option data-current="Node11" data-flows="Flow13">17. 公開が完了しました</option></select>
+    </section></header>
+  <main><div class="diagram"><svg aria-label="公開前レビュー" width="928" height="1436">
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+  <polygon points="0 0, 8 4, 0 8" fill="#54748c"/></marker></defs>
+  <g data-edge="Flow0" data-from="Node0" data-to="Node1" class="forward">
+      <title>Flow0</title>
+      <path class="hit" d="M 464 83 V 108 H 464 V 155"/>
+      <path d="M 464 83 V 108 H 464 V 155" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow1" data-from="Node1" data-to="Node2" class="forward">
+      <title>Flow1</title>
+      <path class="hit" d="M 464 211 V 236 H 464 V 269"/>
+      <path d="M 464 211 V 236 H 464 V 269" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow2" data-from="Node2" data-to="Node3" class="forward">
+      <title>Flow2</title>
+      <path class="hit" d="M 464 325 V 350 H 464 V 383"/>
+      <path d="M 464 325 V 350 H 464 V 383" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow3" data-from="Node3" data-to="Node1" class="return">
+      <title>Flow3 · 差し戻し</title>
+      <path class="hit" d="M 464 439 V 464 H 30 V 183 H 337"/>
+      <path d="M 464 439 V 464 H 30 V 183 H 337" marker-end="url(#arrow)"/>
+      <text x="40" y="281.5" text-anchor="start">差し戻し</text>
+    </g>
+<g data-edge="Flow4" data-from="Node3" data-to="Node4" class="forward">
+      <title>Flow4 · 承認</title>
+      <path class="hit" d="M 464 439 V 478 H 464 V 529"/>
+      <path d="M 464 439 V 478 H 464 V 529" marker-end="url(#arrow)"/>
+      <text x="476" y="500" text-anchor="start">承認</text>
+    </g>
+<g data-edge="Flow5" data-from="Node4" data-to="Node5" class="forward">
+      <title>Flow5</title>
+      <path class="hit" d="M 464 585 V 610 H 293 V 671"/>
+      <path d="M 464 585 V 610 H 293 V 671" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow6" data-from="Node4" data-to="Node6" class="forward">
+      <title>Flow6</title>
+      <path class="hit" d="M 464 585 V 624 H 635 V 671"/>
+      <path d="M 464 585 V 624 H 635 V 671" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow7" data-from="Node5" data-to="Node7" class="forward">
+      <title>Flow7</title>
+      <path class="hit" d="M 293 727 V 752 H 293 V 817"/>
+      <path d="M 293 727 V 752 H 293 V 817" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow8" data-from="Node6" data-to="Node9" class="forward">
+      <title>Flow8 · 公開文が完成</title>
+      <path class="hit" d="M 635 727 V 766 H 635 V 1080 H 464 V 1105"/>
+      <path d="M 635 727 V 766 H 635 V 1080 H 464 V 1105" marker-end="url(#arrow)"/>
+      <text x="623" y="923" text-anchor="end">公開文が完成</text>
+    </g>
+<g data-edge="Flow9" data-from="Node7" data-to="Node8" class="forward">
+      <title>Flow9 · 不合格</title>
+      <path class="hit" d="M 293 873 V 898 H 293 V 963"/>
+      <path d="M 293 873 V 898 H 293 V 963" marker-end="url(#arrow)"/>
+      <text x="305" y="934" text-anchor="start">不合格</text>
+    </g>
+<g data-edge="Flow10" data-from="Node8" data-to="Node5" class="return">
+      <title>Flow10 · 再検査</title>
+      <path class="hit" d="M 293 1019 V 1044 H 62 V 699 H 166"/>
+      <path d="M 293 1019 V 1044 H 62 V 699 H 166" marker-end="url(#arrow)"/>
+      <text x="72" y="829.5" text-anchor="start">再検査</text>
+    </g>
+<g data-edge="Flow11" data-from="Node7" data-to="Node9" class="forward">
+      <title>Flow11 · 合格</title>
+      <path class="hit" d="M 293 873 V 912 H 464 V 1066 H 464 V 1105"/>
+      <path d="M 293 873 V 912 H 464 V 1066 H 464 V 1105" marker-end="url(#arrow)"/>
+      <text x="476" y="989" text-anchor="start">合格</text>
+    </g>
+<g data-edge="Flow12" data-from="Node9" data-to="Node10" class="forward">
+      <title>Flow12</title>
+      <path class="hit" d="M 464 1161 V 1186 H 464 V 1219"/>
+      <path d="M 464 1161 V 1186 H 464 V 1219" marker-end="url(#arrow)"/>
+
+    </g>
+<g data-edge="Flow13" data-from="Node10" data-to="Node11" class="forward">
+      <title>Flow13</title>
+      <path class="hit" d="M 464 1275 V 1300 H 464 V 1333"/>
+      <path d="M 464 1275 V 1300 H 464 V 1333" marker-end="url(#arrow)"/>
+
+    </g>
+  <g role="button" tabindex="0" aria-label="開始" data-node="Node0" transform="translate(464 55)" class="StartEvent">
+      <title>Node0</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">開始</text>
+      <text class="kind" text-anchor="middle" y="17">StartEvent</text>
+    </g>
+<g role="button" tabindex="0" aria-label="変更案を整える" data-node="Node1" transform="translate(464 183)" class="Task">
+      <title>Node1</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">変更案を整える</text>
+      <text class="kind" text-anchor="middle" y="17">Task</text>
+    </g>
+<g role="button" tabindex="0" aria-label="変更案をレビュー" data-node="Node2" transform="translate(464 297)" class="UserTask">
+      <title>Node2</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">変更案をレビュー</text>
+      <text class="kind" text-anchor="middle" y="17">UserTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="承認の判断" data-node="Node3" transform="translate(464 411)" class="ExclusiveGateway">
+      <title>Node3</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">承認の判断</text>
+      <text class="kind" text-anchor="middle" y="17">ExclusiveGateway</text>
+    </g>
+<g role="button" tabindex="0" aria-label="並列開始" data-node="Node4" transform="translate(464 557)" class="ParallelGateway">
+      <title>Node4</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">並列開始</text>
+      <text class="kind" text-anchor="middle" y="17">ParallelGateway</text>
+    </g>
+<g role="button" tabindex="0" aria-label="配布物を検査" data-node="Node5" transform="translate(293 699)" class="ServiceTask">
+      <title>Node5</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">配布物を検査</text>
+      <text class="kind" text-anchor="middle" y="17">ServiceTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="公開文を作成" data-node="Node6" transform="translate(635 699)" class="Task">
+      <title>Node6</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">公開文を作成</text>
+      <text class="kind" text-anchor="middle" y="17">Task</text>
+    </g>
+<g role="button" tabindex="0" aria-label="検査結果" data-node="Node7" transform="translate(293 845)" class="ExclusiveGateway">
+      <title>Node7</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">検査結果</text>
+      <text class="kind" text-anchor="middle" y="17">ExclusiveGateway</text>
+    </g>
+<g role="button" tabindex="0" aria-label="配布物を修正" data-node="Node8" transform="translate(293 991)" class="Task">
+      <title>Node8</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">配布物を修正</text>
+      <text class="kind" text-anchor="middle" y="17">Task</text>
+    </g>
+<g role="button" tabindex="0" aria-label="並列合流" data-node="Node9" transform="translate(464 1133)" class="ParallelGateway">
+      <title>Node9</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">並列合流</text>
+      <text class="kind" text-anchor="middle" y="17">ParallelGateway</text>
+    </g>
+<g role="button" tabindex="0" aria-label="公開を確定" data-node="Node10" transform="translate(464 1247)" class="UserTask">
+      <title>Node10</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">公開を確定</text>
+      <text class="kind" text-anchor="middle" y="17">UserTask</text>
+    </g>
+<g role="button" tabindex="0" aria-label="終了" data-node="Node11" transform="translate(464 1361)" class="EndEvent">
+      <title>Node11</title>
+      <text class="count" x="134" y="5"></text>
+      <rect x="-127" y="-28" width="254" height="56" rx="9"/>
+      <text text-anchor="middle" y="-2">終了</text>
+      <text class="kind" text-anchor="middle" y="17">EndEvent</text>
+    </g>
+  </svg></div>
+  <aside hidden aria-label="工程の詳細"><button id="close">閉じる</button><article data-panel="Node0" hidden>
+      <small>StartEvent</small>
+      <h2>開始</h2>
+      <code>Node0</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node1">
+      変更案を整える</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node1" hidden>
+      <small>Task</small>
+      <h2>変更案を整える</h2>
+      <code>Node1</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node2">
+      変更案をレビュー</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node2" hidden>
+      <small>人間 · UserTask</small>
+      <h2>変更案をレビュー</h2>
+      <code>Node2</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node3">
+      承認の判断</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node3" hidden>
+      <small>ExclusiveGateway</small>
+      <h2>承認の判断</h2>
+      <code>Node3</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node1">
+      ↩ 変更案を整える</button>
+      <div>差し戻し</div>
+
+    </li><li><button data-target="Node4">
+      並列開始</button>
+      <div>承認</div>
+
+    </li></ul>
+
+    </article><article data-panel="Node4" hidden>
+      <small>ParallelGateway</small>
+      <h2>並列開始</h2>
+      <code>Node4</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node5">
+      配布物を検査</button>
+
+
+    </li><li><button data-target="Node6">
+      公開文を作成</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node5" hidden>
+      <small>自動 · ServiceTask</small>
+      <h2>配布物を検査</h2>
+      <code>Node5</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node7">
+      検査結果</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node6" hidden>
+      <small>Task</small>
+      <h2>公開文を作成</h2>
+      <code>Node6</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node9">
+      並列合流</button>
+      <div>公開文が完成</div>
+
+    </li></ul>
+
+    </article><article data-panel="Node7" hidden>
+      <small>ExclusiveGateway</small>
+      <h2>検査結果</h2>
+      <code>Node7</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node8">
+      配布物を修正</button>
+      <div>不合格</div>
+
+    </li><li><button data-target="Node9">
+      並列合流</button>
+      <div>合格</div>
+
+    </li></ul>
+
+    </article><article data-panel="Node8" hidden>
+      <small>Task</small>
+      <h2>配布物を修正</h2>
+      <code>Node8</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node5">
+      ↩ 配布物を検査</button>
+      <div>再検査</div>
+
+    </li></ul>
+
+    </article><article data-panel="Node9" hidden>
+      <small>ParallelGateway</small>
+      <h2>並列合流</h2>
+      <code>Node9</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node10">
+      公開を確定</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node10" hidden>
+      <small>人間 · UserTask</small>
+      <h2>公開を確定</h2>
+      <code>Node10</code>
+
+
+      <h3>進む先</h3><ul><li><button data-target="Node11">
+      終了</button>
+
+
+    </li></ul>
+
+    </article><article data-panel="Node11" hidden>
+      <small>EndEvent</small>
+      <h2>終了</h2>
+      <code>Node11</code>
+
+
+
+
+    </article></aside></main>
+
+  <script>
+  (function enableDetails() {
+    const panel = document.querySelector('aside');
+    const nodes = [...document.querySelectorAll('[data-node]')];
+    const close = document.getElementById('close');
+    let selected;
+    function open(node, follow) {
+      selected?.classList.remove('selected');
+      selected = node;
+      node.classList.add('selected');
+      for (const article of panel.querySelectorAll('article')) {
+        article.hidden = article.dataset.panel !== node.dataset.node;
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      node.scrollIntoView({block: follow ? 'center' : 'nearest', inline: 'nearest'});
+      close.focus({preventScroll: true});
+    }
+    for (const node of nodes) {
+      node.addEventListener('click', () => open(node, false));
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open(node, false);
+        }
+      });
+    }
+    for (const button of panel.querySelectorAll('[data-target]')) {
+      button.onclick = () => open(nodes.find(node => node.dataset.node === button.dataset.target), true);
+    }
+    close.onclick = () => {
+      panel.hidden = true;
+      selected.classList.remove('selected');
+      selected.focus({preventScroll: true});
+    };
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) close.click();
+    });
+  })();
+  (function enableRoutes() {
+    const select = document.querySelector('select');
+    const links = [...document.querySelectorAll('[data-edge]')];
+    const nodes = document.querySelectorAll('[data-node]');
+    function highlight() {
+      const route = select.selectedOptions[0].dataset.route;
+      const indices = new Set(route ? route.split(' ').map(Number) : []);
+      const visible = new Set();
+      links.forEach((link, index) => {
+        const active = indices.has(index);
+        link.classList.toggle('muted', !!route && !active);
+        link.classList.toggle('active', active);
+        if (active) {
+          visible.add(link.dataset.from);
+          visible.add(link.dataset.to);
+        }
+      });
+      for (const link of links) {
+        const outcome = link.querySelector('.outcome');
+        if (!outcome) continue;
+        const shared = links.some(other => other.classList.contains('active')
+          && other.dataset.from === link.dataset.from && other.dataset.to === link.dataset.to);
+        outcome.style.opacity = route && !shared ? '0.24' : '1';
+      }
+      for (const node of nodes) {
+        node.classList.toggle('muted', !!route && !visible.has(node.dataset.node));
+      }
+    }
+    select.addEventListener('change', highlight);
+    links.forEach((link, index) => link.addEventListener('click', () => {
+      select.value = select.value === String(index) ? '' : String(index);
+      highlight();
+    }));
+    document.querySelector('button').addEventListener('click', () => {
+      select.value = '';
+      highlight();
+    });
+    highlight();
+  })();
+  (function enableHistory() {
+    const byId = id => document.getElementById(id);
+    const slider = byId('step');
+    const list = byId('events');
+    const nodes = document.querySelectorAll('[data-node]');
+    const links = document.querySelectorAll('[data-edge]');
+    const replay = byId('replay');
+    function reset() {
+      replay.setAttribute('aria-pressed', 'false');
+      for (const node of nodes) {
+        node.classList.remove('current');
+        node.querySelector('.count').textContent = '';
+      }
+    }
+    function show(index) {
+      slider.value = index;
+      const step = Number(slider.value);
+      list.selectedIndex = step - 1;
+      byId('route').value = '';
+      byId('route').dispatchEvent(new Event('change'));
+      replay.setAttribute('aria-pressed', 'true');
+      byId('prev').disabled = step === 1;
+      byId('next').disabled = step === list.length;
+      byId('progress').textContent = step + ' / ' + list.length;
+      const counts = new Map();
+      const passed = new Set();
+      for (const option of [...list.options].slice(0, step)) {
+        const { current, flows } = option.dataset;
+        counts.set(current, (counts.get(current) ?? 0) + 1);
+        for (const id of flows.split(' ')) passed.add(id);
+      }
+      for (const node of nodes) {
+        const id = node.dataset.node;
+        node.classList.toggle('muted', !counts.has(id));
+        node.classList.toggle('current', id === list.selectedOptions[0].dataset.current);
+        node.querySelector('.count').textContent = counts.has(id) ? counts.get(id) + '回' : '';
+      }
+      for (const link of links) {
+        const used = passed.has(link.dataset.edge);
+        link.classList.toggle('muted', !used);
+        link.classList.toggle('active', used);
+      }
+    }
+    byId('route').addEventListener('change', reset);
+    byId('all').addEventListener('click', reset);
+    for (const link of links) link.addEventListener('click', reset);
+    replay.onclick = () => show(slider.value);
+    byId('prev').onclick = () => show(Number(slider.value) - 1);
+    byId('next').onclick = () => show(Number(slider.value) + 1);
+    slider.oninput = () => show(slider.value);
+    list.onchange = () => show(list.selectedIndex + 1);
+    byId('progress').textContent = '1 / ' + list.length;
+    byId('prev').disabled = true;
+    byId('next').disabled = list.length === 1;
+  })();</script></html>

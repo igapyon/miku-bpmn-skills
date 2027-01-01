@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:miku:viewer">
+  <bpmn:process id="ReleaseReview" name="公開前レビュー">
+    <bpmn:startEvent id="Node0" name="開始"/>
+    <bpmn:task id="Node1" name="変更案を整える"/>
+    <bpmn:userTask id="Node2" name="変更案をレビュー"/>
+    <bpmn:exclusiveGateway id="Node3" name="承認の判断"/>
+    <bpmn:parallelGateway id="Node4" name="並列開始"/>
+    <bpmn:serviceTask id="Node5" name="配布物を検査"/>
+    <bpmn:task id="Node6" name="公開文を作成"/>
+    <bpmn:exclusiveGateway id="Node7" name="検査結果"/>
+    <bpmn:task id="Node8" name="配布物を修正"/>
+    <bpmn:parallelGateway id="Node9" name="並列合流"/>
+    <bpmn:userTask id="Node10" name="公開を確定"/>
+    <bpmn:endEvent id="Node11" name="終了"/>
+    <bpmn:sequenceFlow id="Flow0" sourceRef="Node0" targetRef="Node1"/>
+    <bpmn:sequenceFlow id="Flow1" sourceRef="Node1" targetRef="Node2"/>
+    <bpmn:sequenceFlow id="Flow2" sourceRef="Node2" targetRef="Node3"/>
+    <bpmn:sequenceFlow id="Flow3" sourceRef="Node3" targetRef="Node1" name="差し戻し"/>
+    <bpmn:sequenceFlow id="Flow4" sourceRef="Node3" targetRef="Node4" name="承認"/>
+    <bpmn:sequenceFlow id="Flow5" sourceRef="Node4" targetRef="Node5"/>
+    <bpmn:sequenceFlow id="Flow6" sourceRef="Node4" targetRef="Node6"/>
+    <bpmn:sequenceFlow id="Flow7" sourceRef="Node5" targetRef="Node7"/>
+    <bpmn:sequenceFlow id="Flow8" sourceRef="Node6" targetRef="Node9" name="公開文が完成"/>
+    <bpmn:sequenceFlow id="Flow9" sourceRef="Node7" targetRef="Node8" name="不合格"/>
+    <bpmn:sequenceFlow id="Flow10" sourceRef="Node8" targetRef="Node5" name="再検査"/>
+    <bpmn:sequenceFlow id="Flow11" sourceRef="Node7" targetRef="Node9" name="合格"/>
+    <bpmn:sequenceFlow id="Flow12" sourceRef="Node9" targetRef="Node10"/>
+    <bpmn:sequenceFlow id="Flow13" sourceRef="Node10" targetRef="Node11"/>
+  </bpmn:process>
+</bpmn:definitions>

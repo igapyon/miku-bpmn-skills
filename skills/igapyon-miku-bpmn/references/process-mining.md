@@ -35,6 +35,13 @@ Group small operations when they share a purpose and produce one handoff. Split 
 
 Use concrete values from the case to explain the evidence, then turn case-specific repository names, versions, paths, or URLs into inputs where a reusable process needs them. Keep stable instructions as instructions instead of making them variables.
 
+## Review the structure before saving
+
+- Prefer a local retry loop and a clear merge when alternative branches actually rejoin. Keep distinct outcomes such as cancellation and completion separate. Preserve the original retry target, approval points, and work already completed.
+- For split-v1, use a Call Activity for an independently defined child. Keep the inputs, outputs, and return decision visible in the parent. Use Task for agent work, User Task for human work, and Service Task for a handler.
+- If the evidence requires parallel execution, flag the split-run limitation. Do not replace concurrent work with a sequence or an exclusive choice without a separate decision.
+- When a diagram is available, trace each branch back to its evidence. Treat layout recommendations as authoring guidance. They do not override the recorded workflow.
+
 ## Preserve decisions and exception paths
 
 - Model a decision made by a person as a BPMN User Task. State the question, evidence to show, expected response, and the next step that waits for the response.

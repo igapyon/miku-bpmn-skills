@@ -1,0 +1,70 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>miku BPMN ｜ リリース手順</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#1a3043;--line:#dce4eb}header,nav,footer,.row{display:flex;align-items:center;gap:12px}header{height:62px;background:#142c40;color:white;padding:0 24px}header b{font-size:19px}header small{color:#b7d4db}i{font-style:normal;color:#59dfc3;font-size:26px}small,label{color:#63778a;font-size:12px}button,input{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;cursor:pointer}button:hover,.on{background:#e1f4f0;color:#08695e;border-color:#afdcd2}main{display:grid;grid-template-columns:230px 1fr 316px;height:calc(100vh - 62px)}aside,article{padding:22px 18px;overflow:auto}aside{border-right:1px solid var(--line);background:#f8fafc}article{border-left:1px solid var(--line)}section{display:flex;flex-direction:column;min-width:0;min-height:0}nav,footer{padding:14px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line);border-bottom:none;font-size:12px}input,aside button,.primary{width:100%}aside button{background:transparent;text-align:left;border-color:transparent;margin:2px 0;font-size:13px}aside label{display:block;margin:24px 0 10px}h2{font-size:20px}h3{font-size:14px;margin-top:24px}p{line-height:1.85;color:#475d70}#canvas{overflow:auto;flex:1;background:radial-gradient(#dae4ec .85px,transparent 1px) 0 0/18px 18px,#f9fbfd}svg{display:block;margin:auto}g[onclick]{cursor:pointer}g[onclick]:hover rect{stroke-width:3}#tabs{display:flex;flex-wrap:wrap;gap:4px}#tabs button{font-size:12px;padding:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff4f7;padding:14px;border-radius:8px;line-height:1.7}.primary{background:#087e70;color:white;margin:14px 0}.card{display:block;margin:18px auto;width:90%;text-align:left;padding:18px}.card p{margin-bottom:0}hr{border:0;border-top:1px solid var(--line);margin:20px 0}@media(max-width:960px){main{grid-template-columns:1fr 285px}aside{display:none}aside.show{display:block;position:absolute;z-index:2;width:230px;top:62px;bottom:0}}@media(min-width:961px){#menu{display:none}}@media(max-width:680px){main{display:block}section{height:68vh}header small{display:none}}
+ .human{display:inline-block;background:transparent;color:#216ab1;padding:1px 5px;border-radius:5px;border:1px solid #58b7dc} .card:has(.human){background:white;border-color:#42afd9}.card.on:has(.human){outline:2px solid #088273;outline-offset:2px}</style>
+<header><button id="menu" style="color:#123" onclick="side.classList.toggle('show')">☰</button><i>◈</i><b>miku BPMN</b><small>プロセスビューア</small><span style="margin-left:auto">大規模サンプル　/　02</span></header>
+<style>
+main{grid-template-columns:260px minmax(0,1fr) 310px}button{font-size:13px}aside button{overflow-wrap:anywhere}nav{gap:5px;padding:10px 14px}nav button{border:none;padding:5px 8px}#bar{padding:12px 16px;flex-wrap:wrap}#bar b{margin-right:auto}#canvas svg{margin:0 auto}g:focus{outline:none}g:focus rect{stroke-width:4}article h2{margin:10px 0}progress{width:100%;accent-color:#098674;height:6px}#results{max-height:45vh;overflow:auto}#results button{border-bottom:1px solid #dde6ec}#results small{display:block;margin-top:4px}summary{cursor:pointer}footer{gap:7px}aside{padding:18px 12px}#trail button{color:#136c66}#trail button:disabled{color:#88949e}header{height:62px}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr) 280px}aside{display:none}aside.show{display:block;position:absolute;z-index:4;width:260px;top:62px;bottom:0}#menu{display:block}}@media(max-width:680px){section{height:75vh}header{padding:0 10px;font-size:11px}}
+</style>
+<main><aside id="side"><input type="search" id="q" placeholder="全工程を検索　例：署名" oninput="search()"><button class="human" onclick="$('q').value='人間';search()">人間の操作を探す</button><div id="results"></div><div id="tree"></div></aside>
+<section><nav id="trail"></nav><div class="row" id="bar"></div><div id="canvas"></div><footer><span style="color:#7657bd">● AI</span><span class="human">人間</span><span style="color:#008270">● 自動</span><button style="margin-left:auto" onclick="zoom(-1)">−</button><button id="scale" onclick="zoom(0)"></button><button onclick="zoom(1)">＋</button></footer></section><article id="info"></article></main>
+<script>
+const root='GitHub Release',roles=['AI','人間','自動'],colors=['#7453bc','#216ab1','#008270'],all=[],groups=[
+['公開準備','変更一覧','版数案','依存関係','公開計画'],
+['ビルド','ソース','配布 ZIP','署名','チェックサム'],
+['品質確認','単体試験','結合試験','互換性','配布物検査'],
+['公開','Draft PR','マージ','タグ','Release ページ'],
+['公開後の確認','ダウンロード','導入手順','稼働状況','次期ブランチ']]
+function add(parent,name,r,desc){
+let a={id:all.length,parent,name,r,desc,children:[],path:parent?[...parent.path,parent]:[]};all.push(a);if(parent)parent.children.push(a);return a}
+let topNode=add(null,root,0,'全体の流れを確認します。')
+for(let [title,...items] of groups){
+let phase=add(topNode,title,0,items.join('、')+'の順に進めます。')
+for(let item of items){
+let job=add(phase,item,0,item+'について準備から記録までをたどります。')
+for(let stage of ['準備','照合','記録']){
+let part=add(job,item+'の'+stage,0,item+'の'+stage+'に必要な資料を集め、結果を担当者と確認します。')
+for(let [k,action] of ['対象を抽出','条件を整理','検査を実行','結果を要約','担当者が承認','記録を保存'].entries()){
+let subject=part.name
+add(part,action,[2,0,2,0,1,2][k],subject+'について、'+['対象を一覧にして識別番号を付けます。','判断基準を整理し、例外を明示します。','条件に従って検査し、差異を出力します。','検査で見つかった差異と影響をまとめます。','差異を確認し、記録してよいか判断します。','承認された内容と根拠を保存します。'][k])}}}}
+const $=id=>document.getElementById(id),box=$('canvas'),hist=[],expanded=new Set([0]),code=a=>'T'+String(a.id).padStart(3,'0'),button=(label,fn,on=false)=>'<button class="'+(on?'on':'')+'" onclick="'+fn+'">'+label+'</button>'
+let cur=topNode.children[1],mode=0,z=10,tab=0
+function search(){
+let words=$('q').value.trim().toLowerCase().split(/\s+/),hits=all.slice(1).filter(a=>words.every(w=>(code(a)+' '+[...a.path,a].map(x=>x.name).join(' ')+' '+roles[a.r]).toLowerCase().includes(w)))
+$('results').innerHTML=words[0]?'<label>'+hits.length+' 件</label>'+hits.map(a=>button((a.r===1?'<span class="human">人間</span> ':'')+a.name+'　'+code(a)+'<small>'+a.path.slice(1).map(x=>x.name).join(' › ')+'</small>','jump('+a.id+')')).join(''):''
+}
+function jump(id){$('q').value='';search();go(id)}
+function tree(){
+function branch(a,d){let open=expanded.has(a.id)
+return '<div style="padding-left:'+d*10+'px">'+button((open?'▾ ':'▸ ')+a.name,'toggle('+a.id+')',a===cur.parent)+'</div>'+(open?a.children.filter(x=>x.children.length).map(x=>branch(x,d+1)).join(''):'')}
+$('tree').innerHTML='<label>プロセス構成　 ·　4 階層</label>'+branch(topNode,0)+'<label>表示中の工程</label>'+cur.parent.children.map(a=>button((a.r===1?'<span class="human">人間</span> ':'<span style="color:'+colors[a.r]+'">●</span>　')+a.name,'go('+a.id+')',a===cur)).join('')+'<hr><small>全 '+(all.length-1)+' 工程　・　ダミーデータ</small>'}
+function toggle(id){let a=all[id];if(expanded.has(id)){expanded.delete(id);tree()}else{expanded.add(id);go(a.children[0].id)}}
+function go(id){$('side').classList.remove('show');if(cur.id!==id){hist.push([cur,mode,z,tab,box.scrollLeft,box.scrollTop]);if(cur.parent!==all[id].parent)z=10;cur=all[id];tab=0}draw(true)}
+function back(){if(!hist.length)return;let [a,m,v,t,x,y]=hist.pop();cur=a;mode=m;z=v;tab=t;draw(false);box.scrollTo(x,y)}
+function zoom(d){z=d?Math.min(18,Math.max(6,z+d)):10;draw(true)}
+function draw(center){
+cur.path.forEach(a=>expanded.add(a.id));tree()
+let arr=cur.parent.children,k=arr.indexOf(cur),subset=mode===2?arr.slice(Math.max(0,k-1),k+2):arr
+$('trail').innerHTML='<button onclick="back()" '+(hist.length?'':'disabled')+'>← 戻る</button>'+cur.path.map((a,j)=>j===cur.path.length-1?'<b>'+a.name+'</b>':button(a.name,'go('+cur.path[j+1].id+')')).join(' › ')
+$('bar').innerHTML='<b>'+arr.length+' 工程</b>'+['フロー','手順書','前後のみ'].map((s,i)=>button(s,'mode='+i+';draw(true)',i===mode)).join('')
+$('scale').textContent=z*10+'%'
+let h=104*subset.length+92
+let s='<svg width="'+400*z/10+'" height="'+h*z/10+'" viewBox="0 0 400 '+h+'" text-anchor="middle" fill="#19354a"><defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#74899a"/></marker></defs>'
+let cards=''
+subset.forEach((a,i)=>{let y=48+i*104,c=colors[a.r],sel=a===cur,child=a.children.length,idx=arr.indexOf(a)+1
+s+='<path d="M200 '+(y-29)+'v26" stroke="#74899a" stroke-width="1.6" marker-end="url(#ar)"/><g tabindex="0" role="button" onkeydown="if(event.key===\'Enter\')go('+a.id+')" onclick="go('+a.id+')" '+(sel?'id="focusNode"':'')+' transform="translate(62 '+y+')"><rect width="276" height="75" rx="13" fill="'+(sel&&a.r!==1?'#e4f5f2':'white')+'" stroke="'+(a.r===1?'#42afd9':sel?'#088273':'#b6c6d2')+'" stroke-width="'+(a.r===1?2:sel?3:1.4)+'"/><text x="21" y="24" font-size="12" fill="#688092">0'+idx+'</text>'+(sel&&a.r===1?'<rect x="-4" y="-4" width="284" height="83" rx="16" fill="none" stroke="#088273" stroke-width="2"/>':'')+'<text x="138" y="24"  fill="'+(c)+'" font-size="12">'+roles[a.r]+(child?'　·　'+child+' 工程':'')+'</text><text x="138" y="51" font-size="15" font-weight="600">'+a.name+'</text>'+(child?'<g onclick="event.stopPropagation();go('+a.children[0].id+')"><title>子プロセスを開く</title><rect x="237" y="24" width="29" height="29" fill="#ecf3f6" rx="7"/><text x="251" y="45" font-size="20">＋</text></g>':'')+'</g>'
+cards+='<button '+(sel?'id="focusNode"':'')+' class="card '+(sel?'on':'')+'" onclick="go('+a.id+')"><small>'+idx+'　'+(a.r===1?'<span class="human">人間</span>':roles[a.r])+'</small>　<b>'+a.name+'</b><p>'+a.desc+'</p></button>'})
+let start=subset[0]===arr[0],end=subset.at(-1)===arr.at(-1)
+s+=(start?'<circle cx="200" cy="17" r="10" fill="#d4f5ec" stroke="#168574" stroke-width="2"/>':'<text x="200" y="16">⋯</text>')+'<path d="M200 '+(h-73)+'v29" stroke="#74899a" stroke-width="1.6" marker-end="url(#ar)"/>'+(end?'<circle cx="200" cy="'+(h-31)+'" r="11" fill="white" stroke="#314a5c" stroke-width="4"/>':'<text x="200" y="'+(h-22)+'">⋯</text>')+'</svg>'
+box.innerHTML=mode===1?'<div style="font-size:'+z/10+'rem">'+cards+'</div>':s
+box.querySelectorAll('.card').forEach(a=>a.style.fontSize='inherit')
+detail()
+if(center){let el=$('focusNode'),r=el.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollBy(r.left+r.width/2-b.left-b.width/2,r.top+r.height/2-b.top-b.height/2)}
+}
+function detail(){
+let a=cur,arr=a.parent.children,k=arr.indexOf(a),child=a.children.length,id=code(a),tag=child?'callActivity':['task','userTask','serviceTask'][a.r]
+$('info').innerHTML='<small>'+id+'　/　'+(k+1)+' of '+arr.length+'</small><h2>'+a.name+'</h2><b style="color:'+colors[a.r]+'">'+roles[a.r]+'</b>　<small>'+tag+'</small>'+(child?'<button class="primary" onclick="go('+a.children[0].id+')">子プロセスを開く　→</button>':'')+'<hr><div id="tabs">'+['概要','MD','XML','MMD','MJS'].map((s,i)=>button(s,'tab='+i+';detail()',tab===i)).join('')+'</div>'+(tab?'<pre></pre>':'<p>'+a.desc+'</p><h3>入力</h3>'+(k?arr[k-1].name+' の結果':'親からの依頼')+'<h3>出力</h3>'+a.name+' の結果')+'<hr><div class="row">'+(k?button('← 前の工程','go('+arr[k-1].id+')'):'')+(k<arr.length-1?button('次の工程 →','go('+arr[k+1].id+')'):'')+'</div><hr><small>検索例　署名 承認<br>図の ＋ から下の階層へ移動できます。</small>'
+if(tab)$('info').querySelector('pre').textContent=['','## '+a.name+'\n\n'+a.desc,'<bpmn:'+tag+' id="'+id+'" name="'+a.name+'"'+(child?' calledElement="P'+id+'"':'')+' />','%% miku:anchor '+id+'\n'+id+'["'+a.name+'"]',a.r===2?'// miku:anchor '+id+'\nexport function '+id+'(input) {\n  // '+a.desc+'\n}':'対応する MJS はありません。'][tab]}
+draw(false)
+</script></html>
