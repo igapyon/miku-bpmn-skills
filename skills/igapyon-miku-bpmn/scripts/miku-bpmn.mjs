@@ -31426,7 +31426,7 @@ function answerDecision(state, model, definitions, id, questionId, answer) {
 import { randomUUID as randomUUID5 } from "node:crypto";
 import { parseArgs } from "node:util";
 if (process.argv.length === 3 && process.argv[2] === "--version") {
-  console.log(true ? "0.8.2" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
+  console.log(true ? "0.8.3" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
   process.exit(0);
 }
 try {

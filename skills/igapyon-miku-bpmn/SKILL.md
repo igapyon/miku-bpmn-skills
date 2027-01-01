@@ -43,12 +43,14 @@ For requests such as 「既存の保存処理を BPMN 化して」, follow [exis
 
 ## Run a Process
 
-For a split-v1 definition, use the adjacent BPMN and Markdown files.
+For a split-v1 definition, use the adjacent BPMN and Markdown files. The runtime follows BPMN sequence flows and evaluates gateway conditions using step results. It finds each step’s instructions and response contract in Markdown by BPMN element ID.
 Use Call Activities for child processes. The split-run CLI supports exclusive gateways but does not execute embedded Sub-Processes or parallel gateways. Report unsupported elements with their IDs. Never silently serialize parallel branches. Start with
 `node scripts/miku-bpmn.mjs split-run start PROCESS_ID --run-dir DIR --work-dir DIR`.
 Use a .bpmn path for custom files. When a custom BPMN import refers to a sibling
 directory, pass --definition-root with the shared definition directory at start. Use the same run directory with `split-run next RUN_ID` and
 `split-run respond RUN_ID RESPONSE_ID --value VALUE`. Repeat `--run-dir DIR` on both commands. Use the current instruction, source, inputs, and output schema returned by `next`.
+
+The CLI saves state and exits when it returns a waiting step. Keep the `runId` and run directory across sessions, and read the current step with `split-run next` before using its `next.responseId`.
 
 On handoff, use `calls` to recover the chain of parent steps and check the
 Markdown source when more context is needed. Use next --handoff FILE to save

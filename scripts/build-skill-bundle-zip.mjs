@@ -48,10 +48,6 @@ try {
       const readme = fs.readFileSync(source, "utf8")
         .replace("](docs/process-design.md)", "](https://github.com/igapyon/miku-bpmn-skills/blob/devel/docs/process-design.md)");
       fs.writeFileSync(destination, readme);
-    } else if (file === "docs/process-file-format.md") {
-      const guide = fs.readFileSync(source, "utf8")
-        .replaceAll("node src/cli.mjs", `node ${skill}/scripts/miku-bpmn.mjs`);
-      fs.writeFileSync(destination, guide);
     } else {
       fs.copyFileSync(source, destination);
     }

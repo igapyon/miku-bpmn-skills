@@ -14,9 +14,9 @@ Mermaid のソースには生成時に `%% miku:anchor Read` が入ります。
 ソースではリポジトリ直下、配布 ZIP では展開先の直下で実行します。
 
 ```sh
-node src/cli.mjs check skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
-node src/cli.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
-node src/cli.mjs locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.mjs --id Read
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs check skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.mjs --id Read
 ```
 
 `mermaid --check` で生成差分を確認できます。locate は `--line` でも参照できます。
@@ -26,7 +26,9 @@ node src/cli.mjs locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00
 
 | 要素 | split-run での役割 |
 | --- | --- |
-| Task / User Task / Service Task | 順に AI の作業、人間の回答・操作、自動処理 |
+| Task | 呼び出し側のエージェントが Markdown の指示に従って作業し、結果を CLI に返す |
+| User Task | 人が回答または操作し、呼び出し側がその結果を CLI に返す |
+| Service Task | 信頼できるローカルコードに対して呼び出し側が `--allow-handlers` を指定すると、CLI が対応する JavaScript を実行する |
 | Call Activity | 子 Process を呼び出し、終了位置と結果を親に返す |
 | Exclusive Gateway | 条件による経路選択、または無条件の1本への合流 |
 
@@ -42,12 +44,12 @@ printf '%s\n' '{"version":"1.2.3"}' > "$work/version.json"
 ```
 
 ```sh
-node src/cli.mjs split-run start skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
-node src/cli.mjs split-run next RUN_ID --run-dir "$work/runs"
-node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
-node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
-node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --value 承認 --run-dir "$work/runs"
-node src/cli.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value 承認 --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
 ```
 
 各操作では直前に示された応答 ID を使います。最後に `"$work/version.json"` の版数が `1.2.4` になったことを確認します。再検討を返すと提案に戻り、
@@ -114,7 +116,7 @@ CLI は処理の開始前に実行 ID を保存します。処理の途中でエ
 `next` に `reconcile_required` が出ます。元の処理は止めたまま、同じ応答 ID を使います。
 
 ```sh
-node src/cli.mjs split-run reconcile RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run reconcile RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
 ```
 
 照合関数は保存済みの実行 ID を受け取り、確かめた結果を返します。
@@ -228,7 +230,7 @@ miku ブロックの `equals_inputs: {tagCommit: expectedCommit}` は出力の t
 P00002 を BPMN import で呼び出します。同梱例のルートを明示して開始します。
 
 ```sh
-node src/cli.mjs split-run start \
+node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start \
   skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.bpmn \
   --definition-root skills/igapyon-miku-bpmn/examples/bpmn \
   --run-dir /tmp/p00201-runs
@@ -252,8 +254,8 @@ split-check に定義のディレクトリを指定すると、子ディレク�
 工程の到達性と終了までの経路を調べます。問題があれば対象ファイルと
 理由をまとめて報告し、異常終了します。検査中に個別の .mjs は実行しません。
 
-    node src/cli.mjs split-check skills/igapyon-miku-bpmn/examples/bpmn
-    node src/cli.mjs split-check skills/igapyon-miku-bpmn/examples/split
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-check skills/igapyon-miku-bpmn/examples/bpmn
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-check skills/igapyon-miku-bpmn/examples/split
 
 配布 ZIP のビルドでは、収録予定の CLI とファイルだけを使って
 同梱例と P90013 を検査してから ZIP にします。外部のサービスや Git 操作の
@@ -276,8 +278,8 @@ ID と関数名が異なる場合は、たとえば {"read-version": readVersion
 擬似アンカーは無視します。
 生成図を編集した場合は BPMN から再生成してから位置を検索します。
 
-    node src/cli.mjs locate FILE.bpmn --line 11 --column 9
-    node src/cli.mjs locate FILE.mjs --id Read
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate FILE.bpmn --line 11 --column 9
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate FILE.mjs --id Read
 
 ## 別セッションで再開する
 
@@ -292,14 +294,14 @@ equalsInputs には出力を照合する入力が出ます。部分回答は par
 
 引き継ぎをファイルで渡す場合は、まだ存在しないパスを指定します。
 
-    node src/cli.mjs split-run next RUN_ID --run-dir RUN_DIR --handoff /tmp/miku-bpmn-handoff.json
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir RUN_DIR --handoff /tmp/miku-bpmn-handoff.json
 
 ファイルには run ID、run ディレクトリ、現在の待機情報を JSON で保存します。
 指定したファイルは上書きせず、所有者だけが読み書きできる権限で作ります。
 実行状態は run ディレクトリに残ります。引き継いだ側はファイルだけを指定して
 保存済みの run を開けます。
 
-    node src/cli.mjs split-run resume /tmp/miku-bpmn-handoff.json
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run resume /tmp/miku-bpmn-handoff.json
 
 resume は実行状態を読み、現在の応答 ID と次の工程を返します。保存時から
 状態が変わっていれば handoff.stale が true になります。保存ファイルに
@@ -331,8 +333,8 @@ run ID、run ディレクトリ、現在の応答 ID を使います。
 P00004 のような短い番号は、その親定義 P00004-00000 を選びます。
 P90013-00001 のように定義を指定することもできます。
 
-    node src/cli.mjs split-run start P00201 --run-dir /tmp/p00201-runs
-    node src/cli.mjs split-run start P00004 --run-dir /tmp/p00004-runs
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start P00201 --run-dir /tmp/p00201-runs
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start P00004 --run-dir /tmp/p00004-runs
 
 同梱例を ID で
 開始した場合は一覧のルートを使うので、別ディレクトリの子も参照できます。
@@ -341,7 +343,7 @@ P90013-00001 のように定義を指定することもできます。
 
 ## 実行履歴を見る
 
-    node src/cli.mjs split-run history RUN_ID --run-dir RUN_DIR
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR
 
 events は保存された操作を番号順に返します。同じ工程を再訪した場合は、
 同じキーが別の番号で現れます。User Task の再訪で部分回答から始める場合、
@@ -360,7 +362,7 @@ rawResponse は CLI に渡した値です。共有する場合は、これらの
 同じ履歴を Mermaid で見るには --mermaid を追加します。現在位置を黄、
 通過した工程と矢印を青で表示し、複数回実行された工程には回数を添えます。
 
-    node src/cli.mjs split-run history RUN_ID --run-dir RUN_DIR --mermaid > /tmp/run-history.mmd
+    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR --mermaid > /tmp/run-history.mmd
 
 既定では現在のプロセスを表示します。子で待機中に親を指定すると、呼び出し元を強調します。
 終了して親へ戻った後に子の経路を

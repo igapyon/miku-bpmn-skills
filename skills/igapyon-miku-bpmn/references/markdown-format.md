@@ -1,6 +1,6 @@
 # Experimental Markdown format
 
-Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. Contract keys include inputs, outputs, enums and summary. Types are path, string and integer. Declare an enum as a mapping from canonical lowercase codes to accepted labels, for example `enums: {color: {red: 赤, blue: 青, green: 緑}}` alongside `outputs: {color: string}`. The runtime accepts either a code or its declared label and stores the canonical code. Summary variables refer to local outputs. During development, run `node src/cli.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
+Use the explicit markdown-v1 or markdown-v2 marker and declared headings. A fenced miku block belongs to the current declared step. Contract keys include inputs, outputs, enums and summary. Types are path, string and integer. Declare an enum as a mapping from canonical lowercase codes to accepted labels, for example `enums: {color: {red: 赤, blue: 青, green: 緑}}` alongside `outputs: {color: string}`. The runtime accepts either a code or its declared label and stores the canonical code. Summary variables refer to local outputs. During development, run `node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs check <file>` before using a contract. The bundled CLI requires only Node.js. Use `inspect` for the parsed model, `compile` for XML on stdout, and `validate` for BPMN XML. XML generation uses the same validation. Validate real outputs before rendering a success summary. Version 2 provides contract-based mappings and the step runtime.
 
 ## Experimental markdown-v2
 
@@ -12,7 +12,7 @@ uses that type and ID in BPMN XML and copies the anchor into its documentation.
 Existing headings such as `[user confirm-label]` remain supported.
 
 To check a definition against an independently authored BPMN XML file, run
-`node src/cli.mjs check FILE --bpmn MODEL.bpmn` in the source tree. The check
+`node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs check FILE --bpmn MODEL.bpmn` in the source tree. The check
 matches each declared element by ID, BPMN type, and enclosing process or
 subprocess. Include the usual `--definition` or `--call-target` options for
 referenced processes as needed.
@@ -21,7 +21,7 @@ Use the markdown-v2 marker for call and route declarations in miku blocks. For a
 
 ## Step execution
 
-During development, run `node src/cli.mjs start FILE --steps --state STATE --inputs JSON`. In a bundled installation, use `node scripts/miku-bpmn.mjs` instead. Repeat FILE, --steps, --state and every --definition FILE on each command. For a limited request pass --endpoint KEY at start. For the ZIP example use build, inspect/count (default inspection scope), or attach only on explicit request. Inspect the definition to resolve the endpoint before starting.
+During development, run `node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs start FILE --steps --state STATE --inputs JSON`. In a bundled installation, use `node scripts/miku-bpmn.mjs` instead. Repeat FILE, --steps, --state and every --definition FILE on each command. For a limited request pass --endpoint KEY at start. For the ZIP example use build, inspect/count (default inspection scope), or attach only on explicit request. Inspect the definition to resolve the endpoint before starting.
 
 Use next or resume to read the current step. For changes supply --revision REVISION and --step KEY from the latest result. Execute an agent task from its body and inputs and return complete --outputs JSON. Use wait --question TEXT for a human decision, then answer --question ID --answer approve|revise|cancel only from the actual reply. A required approval must be obtained before advancing. After revision regenerate the draft from the correction and present it again. Use report --reports JSON for consecutive human operations, an array of objects with key and outputs, in order. Supply {} for an operation without outputs. Check the target and human report before submitting it. Stop the group at any approval or agent step.
 
