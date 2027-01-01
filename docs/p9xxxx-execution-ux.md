@@ -149,9 +149,9 @@ BPMN XML の name は工程名とし、工程固有の表示テンプレート�
 
 ### 5A　P90010 の件数を最初の契約にする
 
-- [ ] [zip.md](../tests/markdown/zip.md) の count に `outputs.file_count`（integer）と `summary` を追加する。作成と検査の対象は同じ ZIP とする。旧版の遷移は 5B で移行するまで維持する。
+- [ ] [zip.md](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/zip.md) の count に `outputs.file_count`（integer）と `summary` を追加する。作成と検査の対象は同じ ZIP とする。旧版の遷移は 5B で移行するまで維持する。
 - [ ] `tests/markdown.test.mjs` からcompile と check を実行する。正常例は両方成功し、要約の変数だけを file_total にした例は両方が該当行と未宣言名を示して失敗する。ZIP 作成は0回。本文、引用、コード例に書いた同じ記述は契約に含めない。
-- [ ] [label.md](../tests/markdown/label.md) の P90009 を契約省略の比較例にする。説明の追記や見出しの日本語の変更後も安定 ID、工程順、親子関係が一致することを確認する。
+- [ ] [label.md](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/label.md) の P90009 を契約省略の比較例にする。説明の追記や見出しの日本語の変更後も安定 ID、工程順、親子関係が一致することを確認する。
 
 ### 5B　P90011 で同じ子を二度呼ぶ
 
@@ -206,7 +206,7 @@ P90000〜P90010 の XML 入り14定義と荷札・ZIP の Markdown 試作があ�
 
 ## 色の案内と対話記録の検証（2026-12-25）
 
-P90007 では定義本文に選択肢を書いても、CLI の初回表示は「色を選ぶ」だけだった。最終値と待機数の検査はこの欠落を検出できなかった。[表示定義](../tests/markdown/basic/P90007-00000.md)に `[miku:display]` を追加し、[回帰テスト](../tests/runtime.test.mjs)で初回表示も検査するようにした。
+P90007 では定義本文に選択肢を書いても、CLI の初回表示は「色を選ぶ」だけだった。最終値と待機数の検査はこの欠落を検出できなかった。[表示定義](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/basic/P90007-00000.md)に `[miku:display]` を追加し、[回帰テスト](https://github.com/igapyon/miku-bpmn/blob/devel/tests/runtime.test.mjs)で初回表示も検査するようにした。
 
 ローカルで生成した 0.6.6 の CLI と別途固定した定義で、P90006・07 × 一括・逐次 × 3入力を変更前後で機械比較した。24件とも最終値と待機数（一括3回、逐次5回）は期待どおりで、修正後12件では初回に赤・青・緑が揃った。実際に人が受けた質問数はこの試験からは分からない。
 

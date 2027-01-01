@@ -2,7 +2,7 @@
 
 [次期設計案](process-design-next.md) を小さな実例から検証し、採用できた部分を配布用 Skill に組み込む。基準は、同じ仕事を別の構造で書いても、人が同じ根拠を見て、同じ時点で続行・訂正・中止を選べること。案内の細かさは実行途中でも変更できる。
 
-起点はコミット `9a6df4d`。既存の [P9xxxx 試験計画](p9xxxx-execution-ux.md) と [人役の台本](../tests/README.md) を再利用する。起点の12定義は静的検証済み。変更後の反復対話と端末表示は未確認。以下の番号とファイル配置は実装案で、チェックは検証結果を残してから付ける。
+起点はコミット `9a6df4d`。既存の [P9xxxx 試験計画](p9xxxx-execution-ux.md) と [人役の台本](https://github.com/igapyon/miku-bpmn/blob/devel/tests/README.md) を再利用する。起点の12定義は静的検証済み。変更後の反復対話と端末表示は未確認。以下の番号とファイル配置は実装案で、チェックは検証結果を残してから付ける。
 
 ## 最初に動かすもの
 
@@ -20,7 +20,7 @@
 
 ### 2. 埋め込み手順で親への復帰を検証する
 
-- [ ] P90009 を1ファイルで追加する。[静的検証器](../tests/bpmn.test.mjs) の固定件数チェックを必須入口の存在確認と全定義の走査に置き換える。階層ごとに Sequence Flow の両端、文書全体で ID の一意性、呼び出し先と Markdown の対応を検査する。
+- [ ] P90009 を1ファイルで追加する。[静的検証器](https://github.com/igapyon/miku-bpmn/blob/devel/tests/bpmn.test.mjs) の固定件数チェックを必須入口の存在確認と全定義の走査に置き換える。階層ごとに Sequence Flow の両端、文書全体で ID の一意性、呼び出し先と Markdown の対応を検査する。
 - [ ] [実行ガイド](../skills/igapyon-miku-bpmn/references/process-execution.md) に、内部手順の開始・終了、途中待機、親へ返す値と戻り先の扱いを加える。完了済みの子を再度実行せず、親の次の処理に移る。
 - [ ] 内外を直接結ぶ誤った遷移、重複 ID、存在しない呼び出し先を検出する試験を加える。
 
@@ -109,9 +109,9 @@ summary: "{{file_count}} 件を確認しました。"
 
 ## 外部操作の再開で何を照合するか（2026-12-25）
 
-[P90011](../tests/markdown/caller.md) の機械試験では、2件目の訂正後に古い質問 ID を拒否し、再承認後に両方の結果を保持した。中止経路でも1件目は残った。外部操作では、こうした内部状態の保持に加えて、操作先で何が起きたかを確認する必要がある。
+[P90011](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/caller.md) の機械試験では、2件目の訂正後に古い質問 ID を拒否し、再承認後に両方の結果を保持した。中止経路でも1件目は残った。外部操作では、こうした内部状態の保持に加えて、操作先で何が起きたかを確認する必要がある。
 
-[P90010](../tests/markdown/zip-contract.md) の模擬添付は完了時に ZIP を再検査する。[P90012](../tests/markdown/effect.md) は未照合のまま再度開始することを拒否するが、未実施と報告すると次の開始には新しい effect ID が付く。先行要求が遅れて成立する場合、試行ごとの ID だけでは重複を防げない。
+[P90010](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/zip-contract.md) の模擬添付は完了時に ZIP を再検査する。[P90012](https://github.com/igapyon/miku-bpmn/blob/devel/tests/markdown/effect.md) は未照合のまま再度開始することを拒否するが、未実施と報告すると次の開始には新しい effect ID が付く。先行要求が遅れて成立する場合、試行ごとの ID だけでは重複を防げない。
 
 一時試作では、開始前の再検査で差し替えを拒否できた。一方、作用済みと照合した後に元 ZIP を変更すると、完了時の再検査で停止した。模擬サービスでは操作先の成果物 ID と内容ハッシュを照合できたが、実サービスでの保証は未検証である。
 
