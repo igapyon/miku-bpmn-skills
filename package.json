@@ -1,6 +1,6 @@
 {
   "name": "miku-bpmn-skills",
-  "version": "0.8.3",
+  "version": "0.8.6",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
     "build:cli": "node scripts/check-runtime.mjs"
   },
   "bpmnRuntime": {
-    "version": "0.8.3",
-    "sha256": "669fc3c1a17797fc73de9612383ee8dd2414c7314b2045165fdeb2c66037f862"
+    "version": "0.8.6",
+    "sha256": "472f0864f6a65aaa1b14265e524d678ab539a27f4aa2539b4fec546667705fe9"
   }
 }
