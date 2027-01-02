@@ -13,6 +13,48 @@ For each relevant path, note the original input, actor, decision, observable res
 3. Connect the ordinary request path at the chosen boundary. Pass the selected route with split-run start --inputs, use a separate run directory and the actual work directory, then follow the Run a Process instructions in SKILL.md. Carry the resolved target and draft through handoff. Return the actual result to the caller. Ensure each effect has one owner and runs once. Respect any requested opt-in or default mode.
 4. Resolve the definition and runtime from the intended installation. Include required files in the target's distribution or document the dependency and how to locate it. Preserve existing availability requirements. State how to handle a missing runtime before starting. After a possible write, reconcile the destination and run state before retrying. Keep the prior entry point recoverable until compatibility is established.
 
+Choose task boundaries where the next step consumes a distinct result.
+For example, a publishing runner may produce a plan, validate a draft against
+that plan, and then return the exact arguments for applying it. Pass those
+results to the next task and reuse the existing runner for each operation.
+Keep the original plan, draft, and operation identity available for resumption.
+If publication succeeded and only a follow-up write is uncertain, reconcile
+that write using its saved receipt before retrying any operation.
+
+## Lay out the skill and its distribution
+
+Keep definitions under the skill that invokes them. A self-contained skill can
+use this layout:
+
+```text
+skills/<skill>/
+  SKILL.md
+  references/bpmn/
+    Operation.bpmn
+    Operation.md
+    Operation.mmd
+  scripts/
+    miku-bpmn.mjs
+    <existing runner>
+tests/
+development/bpmn/
+```
+
+Keep each split-v1 definition beside its companion Markdown with the same base
+name. Generate the Mermaid diagram from the BPMN and include it when the skill
+links to it. Resolve definitions and any bundled CLI relative to the installed
+skill directory. Put repository tests in the repository's test directory and
+development-only processes, such as updating a bundled runtime, outside the
+distributed skill. Keep execution state and recovery files in the project's
+ignored work area or temporary storage as described in the execution guide.
+
+A single definition directory is sufficient while each operation is easy to
+find. Use subdirectories when groups such as startup and record operations
+have distinct responsibilities or several reusable child processes. For
+imports across these directories, start the CLI with their shared definition
+root. Document how to locate any runtime or definitions intentionally
+distributed separately.
+
 ## Connect startup and operation entry points
 
 - Resolve the definition and CLI before starting a Process. For startup, use a location the caller already knows, such as an installed skill directory or an explicitly located checkout. Do not depend on project information the startup Process is responsible for resolving.
@@ -28,6 +70,13 @@ For each relevant path, note the original input, actor, decision, observable res
 ## Verify source, installation and compatibility
 
 Definition validation and simulated task responses establish that the Process can traverse the expected steps. A run using the real CLI and isolated output establishes that the command handoff works. Invoke the installed skill through its normal request in a new conversation to check that the agent selects the right Process and returns or hands off as intended. Record which checks actually ran.
+
+When distributing an archive, extract it into a clean directory and resolve
+the definition, adjacent Markdown, bundled runtime, and any child imports
+from that extracted copy. Check that linked diagrams are included. Record
+separately whether a simulated run passed, the real runner completed the
+intended effect, and the ordinary request selected BPMN from the installed
+skill. A successful direct runner invocation verifies the operation itself.
 
 Check the installed instructions and runtime separately. A synchronized skill directory can still depend on a definition outside that directory. Verify that the distribution contains what the instructions promise, or document the external checkout and how it is located. Treat CLI options, task output shapes, branch conditions and completion behavior as contracts for downstream skills. For an incompatible change, coordinate the consumer update and rollout order.
 
