@@ -40,8 +40,8 @@ In step execution, bindings can be literal values or quoted references such as "
 A markdown-v2 process may add `input_schema`, a JSON Schema draft-07
 object written in YAML. The step runtime checks both direct process inputs
 and bound inputs to called processes. Keep `inputs` and `optional_inputs`
-for typed call mappings. See P90004 for a schema that requires order and
-count when no existing label is supplied.
+for typed call mappings. For example, a schema can require order and count
+only when no existing label is supplied.
 
 For an ordinary user step, `display_by_input` can select a display template
 based on whether a declared process input is supplied. Set `field`, `present`
@@ -62,7 +62,7 @@ action, waiting state and rendered display to the caller.
 
 Use `same_as` in a task contract to require an output to equal a process input
 or an earlier sibling output, for example `same_as: {label: inputs.label}` or
-`same_as: {label: P90004-00000-task-03.draft}`. The checker validates the
+`same_as: {label: make-draft.draft}`. The checker validates the
 reference and its type. The runtime rejects a mismatching output before it
 advances the process.
 
@@ -71,11 +71,11 @@ and `display`. Execute AI instructions internally. For human steps, use
 the rendered display and the current response ID. In batch mode use
 `operations` to include the remaining operations in the same prompt.
 
-Place each definition at `<process-id>.md` directly under the definition root. For a different filename or a subdirectory, specify `--definition P90009-00000=examples/label-contract.md` at start. Repeat this option for each explicit mapping. The runtime loads the entry and its transitive calls, and saves the path list for subsequent commands. The declared process ID must match the requested ID. If an older run has no saved path list, supply any needed explicit mappings to resume it. The next successful response saves the resolved list after checking the original definition signature.
+Place each definition at `<process-id>.md` directly under the definition root. For a different filename or a subdirectory, specify `--definition PROCESS_ID=relative/path.md` at start. Repeat this option for each explicit mapping. The runtime loads the entry and its transitive calls, and saves the path list for subsequent commands. The declared process ID must match the requested ID. If an older run has no saved path list, supply any needed explicit mappings to resume it. The next successful response saves the resolved list after checking the original definition signature.
 
 For Markdown processes, use the managed CLI to resolve nested definitions automatically:
 
-- `node scripts/miku-bpmn.mjs run start P90006 --definition-root DIR --inputs '{"order":"F2","count":9}' --guidance batch`
+- `node scripts/miku-bpmn.mjs run start PROCESS_ID --definition-root DIR --inputs '{"order":"F2","count":9}' --guidance batch`
 - `node scripts/miku-bpmn.mjs run next RUN_ID`
 - `node scripts/miku-bpmn.mjs run respond RUN_ID RESPONSE_ID --value VALUE`
 
@@ -83,7 +83,7 @@ Use the same explicit --run-dir on each invocation when start used it. Without -
 
 At each step, repeat `--run-dir` if start used it; it is not remembered by run ID. Before retrying after an error, run `run next RUN_ID` with the same state location and confirm the response ID is still pending. Do not create a second run to recover a missing state file.
 
-For bundled definitions, point `--definition-root` at the directory containing the process files named by their full IDs, such as `P90006-00000.md`. Do not copy or rename definitions to guessed names. The runtime follows declared calls and loads only reachable definitions. If a definition is in a different location, use an explicit `--definition PROCESS_ID=relative/path.md` mapping.
+The bundled examples use split-v1, so start them with `split-run`. For your own markdown-v2 definitions, point `--definition-root` at the directory containing the process files named by their full process IDs. Do not copy or rename definitions to guessed names. The runtime follows declared calls and loads only reachable definitions. If a definition is in a different location, use an explicit `--definition PROCESS_ID=relative/path.md` mapping.
 
 
 ### Retry a rejected AI output

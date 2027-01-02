@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-archive="${1:?Supply the path to the skill ZIP}"
+version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+archive="${1:-bundle/igapyon-miku-bpmn-skills-$version.zip}"
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
 extracted="$temp/extracted"
@@ -16,15 +17,9 @@ rsync -a --exclude=.DS_Store --exclude=.git --exclude=node_modules --exclude='*.
   "$skill/" "$temp/expected/"
 test -s "$extracted/$cli"
 diff -qr "$temp/expected" "$extracted/$skill"
-for file in LICENSE TODO.md package.json docs/miku-soft-reference.md; do
+for file in README.md LICENSE TODO.md package.json docs/miku-soft-reference.md; do
   cmp "$file" "$extracted/$file"
 done
-
-# Only the links and commands that depend on the source tree change in the ZIP.
-sed 's|](docs/process-design.md)|](https://github.com/igapyon/miku-bpmn-skills/blob/devel/docs/process-design.md)|' README.md |
-  cmp - "$extracted/README.md"
-sed -e "s|node src/cli\.mjs|node $cli|g" docs/process-file-format.md |
-  cmp - "$extracted/docs/process-file-format.md"
 
 verifier="$PWD/scripts/verify-split-example.mjs"
 cd "$extracted"
@@ -32,7 +27,7 @@ node --input-type=module <<'JS'
 import fs from "node:fs";
 import path from "node:path";
 
-for (const file of ["README.md", "docs/process-file-format.md", "skills/igapyon-miku-bpmn/SKILL.md"]) {
+for (const file of ["README.md", "TODO.md", "skills/igapyon-miku-bpmn/SKILL.md", "skills/igapyon-miku-bpmn/references/process-file-format.md"]) {
   const body = fs.readFileSync(file, "utf8");
   for (const [, link] of body.matchAll(/\]\(([^)]+)\)/g)) {
     if (/^(?:https?:|#)/.test(link)) continue;
