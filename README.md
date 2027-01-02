@@ -73,6 +73,12 @@ rsync -a skills/igapyon-miku-bpmn/ "${CODEX_HOME:-$HOME/.codex}/skills/igapyon-m
 
 同梱例の一覧取得には Node.js 22 以上を使います。GitHub の Issue や Release を扱う例では、手順に沿って `igapyon-miku-scm` も使用します。
 
+### 同梱 CLI の動作確認環境
+
+miku-bpmn 本体では、macOS 上で OpenAI Codex（GPT-6 Luna、Medium）と Anthropic Claude Code（Haiku 5.5、Medium）から CLI の動作を確認しています。Sonnet 5.6 の試験では Codex が CLI を操作し、Claude Code の Sonnet に工程の判断を依頼しました。Low を指定した際の実効値は未確認です。
+
+[miku-bpmn 本体の動作環境](https://github.com/igapyon/miku-bpmn/blob/v0.8.6/README.md#動作環境)
+
 ## クイックスタート
 
 **同梱例を確認する**
@@ -146,12 +152,12 @@ HTML ビューアの試作は独立した miku-bpmn リポジトリで扱って�
 
 miku-bpmn の新しいバージョンがリリースされたら、次の miku-bpmn-skills の配布前に取り込みます。リリース ZIP の `miku-bpmn.mjs` をスキルの `scripts/` に配置し、`package.json` の `bpmnRuntime.version` と `bpmnRuntime.sha256` を揃えてから、`npm test` で同梱例と配布 ZIP を確認します。
 
-実行エンジンは [miku-bpmn](https://github.com/igapyon/miku-bpmn) で管理します。Node.js 22 以上で同梱 CLI 0.8.3 を実行します。更新時は配布 ZIP の miku-bpmn.mjs をスキルの scripts/ に配置し、package.json の bpmnRuntime の版と SHA-256 を更新します。daybook は自身に同梱された CLI を使います。
+実行エンジンは [miku-bpmn](https://github.com/igapyon/miku-bpmn) で管理します。Node.js 22 以上で同梱 CLI 0.8.6 を実行します。更新時は配布 ZIP の miku-bpmn.mjs をスキルの scripts/ に配置し、package.json の bpmnRuntime の版と SHA-256 を更新します。daybook は自身に同梱された CLI を使います。
 
 `split-run` の引数や応答形式、BPMN の分岐条件や終了時の挙動を変更するときは、daybook の起動・保存への影響を確認してください。既存の呼び出し方との互換性を保ち、互換性を変更する必要がある場合は、miku-daybook-skills 側の対応と適用順を調整してください。
 
 - [SKILL.md](skills/igapyon-miku-bpmn/SKILL.md) がスキル本体です。AI agent で使う Agent Skill として配布しています。
-- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.8.3`（対応タグ `v0.8.3`）です。
+- [TODO.md](TODO.md) に初版の残項目を記録します。リポジトリのバージョンは [package.json](package.json) を正本とし、対応するタグは `v<version>` とします。現在のバージョンは `0.8.6`（対応タグ `v0.8.6`）です。
 - 開発環境では `npm ci --ignore-scripts` で依存を導入します。配布 ZIP には Node.js で直接実行できる単一の `scripts/miku-bpmn.mjs` を同梱します。
 - `npm run build:bundle:zip` で `bundle/igapyon-miku-bpmn-skills-<version>.zip` を作成します。ZIP には `README.md`、`LICENSE`、`TODO.md`、`package.json`、`docs/miku-soft-reference.md`、`docs/process-file-format.md`、`skills/igapyon-miku-bpmn/` が含まれます。`v<version>` の GitHub Release を公開すると、Actions がタグと `package.json` の版を照合して ZIP を作り、Release に添付します。
 - `workplace/` はローカルの作業用です。Gitには `workplace/.gitkeep` を登録します。ローカルに配置した `.codex/skills/` と macOS の `.DS_Store` もGitの対象外です。

@@ -31,6 +31,14 @@ Definition validation and simulated task responses establish that the Process ca
 
 Check the installed instructions and runtime separately. A synchronized skill directory can still depend on a definition outside that directory. Verify that the distribution contains what the instructions promise, or document the external checkout and how it is located. Treat CLI options, task output shapes, branch conditions and completion behavior as contracts for downstream skills. For an incompatible change, coordinate the consumer update and rollout order.
 
+## Update the runtime from a Process
+
+If a Process replaces the CLI that runs it, copy the current CLI to a run-specific location before starting. Use that copy for every command against the run, including after an interruption. Keep the copy and run directory together until the Process finishes. Use the replacement CLI to verify the installation and to start subsequent runs.
+
+Separate preparation, application and verification when each has different inputs or failure conditions. Before writing, verify the release artifact and record its version and digest. When resuming after a possible partial update, compare the installed files and version metadata with the verified artifact before applying the remaining changes.
+
+Record which branches used simulated responses and which ran against real files. A real run that finds the requested version already installed verifies the no-change path. To verify a version change, start with a different version in an isolated checkout, run the actual update, and check that the installed CLI, version metadata and package agree.
+
 ## Compare outcomes
 
 Compare the original and integrated paths using equivalent initial state and the same ordinary request. When execution is in scope, use isolated copies for writes and simulated external effects. Check the route actually taken, resulting content, user-visible response, error behavior and number of writes. A manually supplied route covers only the downstream steps. Check the ordinary request separately to establish end-to-end behavior.

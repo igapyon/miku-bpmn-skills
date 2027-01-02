@@ -29,6 +29,8 @@ When the user plans to use upcoming work for process discovery, enable Detailed 
 
 For requests such as 「既存の保存処理を BPMN 化して」, follow [existing skill integration](references/skill-integration.md). Start from the target skill's current entry point, instructions and implementation. An explicit request to apply the integration includes wiring the selected operation into its existing entry point. For a feasibility question, present the proposed boundary and compatibility checks.
 
+If a Process updates the CLI that runs it, follow [runtime update and resumption](references/skill-integration.md#update-the-runtime-from-a-process) before starting the run.
+
 ## Discover and define a process
 
 1. Follow the [process discovery guidance](references/process-mining.md). Read the miku-daybook activities selected by the user and any related tasks. Use activities to identify the work actually done, its order, decision points, and results. Distinguish work observed in an activity from proposals recorded there. Use task records for the job's purpose, completion conditions, and reported progress or remaining work. Identify plans and status from task records as such, and label any inferences made during discovery.

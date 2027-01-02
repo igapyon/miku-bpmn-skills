@@ -23390,6 +23390,7 @@ function anchorAt(positions, line, column) {
 // src/process-files.mjs
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { basename as basename2, dirname as dirname2, extname, resolve as resolve2 } from "node:path";
+import { argv } from "node:process";
 
 // node_modules/min-dash/dist/index.js
 var nativeToString = Object.prototype.toString;
@@ -30140,7 +30141,13 @@ async function splitCommand(command, file, options) {
   const handlers = scriptAnchors(scripts ?? "", base + ".mjs");
   const serviceIds = elements.filter((node) => node.$type === "bpmn:ServiceTask").map((node) => node.id);
   for (const [actual, expected, suffix] of [[docs, ids, ".md"], [handlers, new Set(serviceIds), ".mjs"]]) {
-    for (const id of expected) if (!actual.has(id)) throw new Error(base + suffix + ": missing anchor " + id);
+    for (const id of expected) {
+      if (actual.has(id)) continue;
+      const type = types3.get(id);
+      const tag = type.slice("bpmn:".length);
+      const example = suffix === ".mjs" ? "// miku:anchor " + id : type === "bpmn:SequenceFlow" ? "<!-- miku:anchor " + id + " -->" : "## Title [miku:bpmn:" + tag[0].toLowerCase() + tag.slice(1) + ":" + id + "]";
+      throw new Error(base + suffix + ": missing anchor " + id + " (" + type + "). Example: " + example);
+    }
     for (const id of actual.keys()) if (!expected.has(id)) throw new Error(base + suffix + ": unknown anchor " + id);
   }
   const contracts = readSplitContracts(md, ids);
@@ -30151,15 +30158,19 @@ async function splitCommand(command, file, options) {
   }
   if (command === "trace") return render(process2, elements.slice(1), options.overlay);
   const diagram = render(process2, elements.slice(1));
-  if (command === "mermaid") {
-    if (options.check) {
-      if (await optional(base + ".mmd") !== diagram) throw new Error(base + ".mmd: regenerate diagram");
-    } else await writeFile(base + ".mmd", diagram);
+  if (command === "mermaid" && !options.check) {
+    await writeFile(base + ".mmd", diagram);
     return;
   }
-  if (command === "locate") {
+  if (command === "mermaid" || command === "locate") {
     const mmd = await optional(base + ".mmd");
-    if (mmd !== null && mmd !== diagram) throw new Error(base + ".mmd: regenerate diagram");
+    if (mmd !== diagram && (command === "mermaid" || mmd !== null)) {
+      const reason = mmd === null ? "missing diagram" : "outdated diagram";
+      const quote = (path) => "'" + path.replaceAll("'", "'\\''") + "'";
+      const cli = quote(argv[1] ?? "miku-bpmn.mjs");
+      throw new Error(base + ".mmd: " + reason + "; regenerate diagram with: node " + cli + " mermaid " + quote(base + ".bpmn"));
+    }
+    if (command === "mermaid") return;
     const locations = {
       ".bpmn": xmlLocations(xml2, ids),
       ".md": markdownLocations(markdownWithoutExamples, docs, md),
@@ -30625,6 +30636,14 @@ async function saveState(filename, state) {
 function splitRunDirectory(options) {
   return resolve3(options["run-dir"] ?? ".miku-bpmn-runs");
 }
+function splitFailure(code, message, state) {
+  return Object.assign(new Error(message), {
+    code,
+    runId: state.runId,
+    step: state.process + "#" + state.current,
+    revision: state.revision
+  });
+}
 async function runSplit(args, options) {
   const [operation, target, token] = args;
   if (!["start", "next", "history", "respond", "reconcile"].includes(operation) || args.length !== (["respond", "reconcile"].includes(operation) ? 3 : 2)) throw new Error("Usage: split-run start|next|history|respond|reconcile TARGET");
@@ -30687,72 +30706,80 @@ async function runSplit(args, options) {
       const model = tree.models.get(state.process);
       if (state.signature !== tree.signature) throw new Error("Definition changed since start");
       if (operation === "next") return report(state, model);
-      if (token !== state.responseId) throw new Error("Stale response ID");
-      if (state.pending && operation !== "reconcile") throw new Error("Run split-run reconcile before retrying this operation");
-      if (!state.pending && operation === "reconcile") throw new Error("No pending external operation");
+      if (token !== state.responseId) throw splitFailure("split_stale_response", "Stale response ID", state);
+      if (state.pending && operation !== "reconcile") throw splitFailure("split_reconcile_required", "Run split-run reconcile before retrying this operation", state);
+      if (!state.pending && operation === "reconcile") throw splitFailure("split_no_pending_effect", "No pending external operation", state);
       const node = model.nodes.get(state.current);
-      if (state.stopped || node.type === "bpmn:EndEvent") throw new Error("Run is finished");
+      if (state.stopped || node.type === "bpmn:EndEvent") throw splitFailure("split_finished", "Run is finished", state);
       const key = model.id + "#" + node.id;
       const inputs = resolveSplitInputs(node.contract, state.results, key);
       const structuredAnswer = node.type === "bpmn:UserTask" && node.contract?.output_schema;
       if (options.partial && (!structuredAnswer || operation !== "respond")) throw new Error("--partial requires a structured User Task response");
       let value;
       let rawResponse;
-      if (node.type === "bpmn:ServiceTask") {
-        if (!options["allow-handlers"]) throw new Error("Use --allow-handlers for trusted local code");
-        const external = node.contract?.effect === "external";
-        const executionId = state.pending?.executionId ?? randomUUID();
-        const module = await import(pathToFileURL(model.base + ".mjs"));
-        const handler = module.handlers && Object.hasOwn(module.handlers, node.id) ? module.handlers[node.id] : void 0;
-        const reconcile = module.reconcilers && Object.hasOwn(module.reconcilers, node.id) ? module.reconcilers[node.id] : void 0;
-        if (typeof handler !== "function" || external && typeof reconcile !== "function") {
-          throw new Error("Missing handler or reconciler for " + node.id);
-        }
-        const context = { workDir: state.workDir, inputs, results: state.results, runId, executionId };
-        if (operation === "reconcile") {
-          const outcome = await reconcile(context);
-          if (outcome?.status === "not-applied") {
-            recordEvent(state, "reconciled", key, { executionId, outcome: "not-applied", inputs: structuredClone(inputs) });
-            delete state.pending;
-            state.responseId = randomUUID();
-            await saveState(filename, state);
-            return report(state, model);
+      try {
+        if (node.type === "bpmn:ServiceTask") {
+          if (!options["allow-handlers"]) throw new Error("Use --allow-handlers for trusted local code");
+          const external = node.contract?.effect === "external";
+          const executionId = state.pending?.executionId ?? randomUUID();
+          const module = await import(pathToFileURL(model.base + ".mjs"));
+          const handler = module.handlers && Object.hasOwn(module.handlers, node.id) ? module.handlers[node.id] : void 0;
+          const reconcile = module.reconcilers && Object.hasOwn(module.reconcilers, node.id) ? module.reconcilers[node.id] : void 0;
+          if (typeof handler !== "function" || external && typeof reconcile !== "function") {
+            throw new Error("Missing handler or reconciler for " + node.id);
           }
-          if (outcome?.status !== "applied") throw new Error("External result is unknown at " + key);
-          recordEvent(state, "reconciled", key, { executionId, outcome: "applied", inputs: structuredClone(inputs), outputs: structuredClone(outcome.outputs) });
-          value = outcome.outputs;
+          const context = { workDir: state.workDir, inputs, results: state.results, runId, executionId };
+          if (operation === "reconcile") {
+            const outcome = await reconcile(context);
+            if (outcome?.status === "not-applied") {
+              recordEvent(state, "reconciled", key, { executionId, outcome: "not-applied", inputs: structuredClone(inputs) });
+              delete state.pending;
+              state.responseId = randomUUID();
+              await saveState(filename, state);
+              return report(state, model);
+            }
+            if (outcome?.status !== "applied") throw splitFailure("split_reconcile_unknown", "External result is unknown at " + key, state);
+            recordEvent(state, "reconciled", key, { executionId, outcome: "applied", inputs: structuredClone(inputs), outputs: structuredClone(outcome.outputs) });
+            value = outcome.outputs;
+          } else {
+            if (external) {
+              recordEvent(state, "effect-started", key, { executionId, inputs: structuredClone(inputs) });
+              state.pending = { key, executionId };
+              await saveState(filename, state);
+            }
+            value = await handler(context);
+          }
+        } else if (node.type === "bpmn:UserTask" && !structuredAnswer) {
+          rawResponse = options.value;
+          const decision = { "\u627F\u8A8D": "approve", "\u518D\u691C\u8A0E": "revise", "\u4E2D\u6B62": "cancel" }[options.value] ?? options.value;
+          if (!["approve", "revise", "cancel"].includes(decision)) {
+            throw new Error("Expected approve, revise or cancel. \u56DE\u7B54\u3092\u53D7\u3051\u4ED8\u3051\u3089\u308C\u307E\u305B\u3093\u3067\u3057\u305F\u3002next \u3067\u5FDC\u7B54 ID \u3092\u78BA\u8A8D\u3057\u3001\u627F\u8A8D\u30FB\u518D\u691C\u8A0E\u30FB\u4E2D\u6B62\u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
+          }
+          value = { decision };
         } else {
-          if (external) {
-            recordEvent(state, "effect-started", key, { executionId, inputs: structuredClone(inputs) });
-            state.pending = { key, executionId };
-            await saveState(filename, state);
-          }
-          value = await handler(context);
+          value = JSON.parse(options.value ?? "null");
+          if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object");
+          if (node.type === "bpmn:UserTask") rawResponse = options.value;
         }
-      } else if (node.type === "bpmn:UserTask" && !structuredAnswer) {
-        rawResponse = options.value;
-        const decision = { "\u627F\u8A8D": "approve", "\u518D\u691C\u8A0E": "revise", "\u4E2D\u6B62": "cancel" }[options.value] ?? options.value;
-        if (!["approve", "revise", "cancel"].includes(decision)) {
-          throw new Error("Expected approve, revise or cancel. \u56DE\u7B54\u3092\u53D7\u3051\u4ED8\u3051\u3089\u308C\u307E\u305B\u3093\u3067\u3057\u305F\u3002next \u3067\u5FDC\u7B54 ID \u3092\u78BA\u8A8D\u3057\u3001\u627F\u8A8D\u30FB\u518D\u691C\u8A0E\u30FB\u4E2D\u6B62\u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
+        if (structuredAnswer) value = { ...state.partial, ...value };
+        if (node.type === "bpmn:UserTask") value = normalizeSplitEnums(node.contract, value, key);
+        if (options.partial) {
+          const { required, ...partialSchema } = node.contract.output_schema;
+          verifySplitValue(partialSchema, value, key + " partial outputs");
+          recordEvent(state, "partial-response", key, { fields: Object.keys(value), inputs: structuredClone(inputs), rawResponse, outputs: structuredClone(value) });
+          state.partial = value;
+          state.responseId = randomUUID();
+          await saveState(filename, state);
+          return report(state, model);
         }
-        value = { decision };
-      } else {
-        value = JSON.parse(options.value ?? "null");
-        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object");
-        if (node.type === "bpmn:UserTask") rawResponse = options.value;
+        verifySplitOutput(node.contract, value, inputs, key);
+      } catch (error3) {
+        if (error3.code?.startsWith("split_")) throw error3;
+        const code = node.type === "bpmn:ServiceTask" ? "split_execution_failed" : "split_invalid_response";
+        const failure = splitFailure(code, error3.message, state);
+        failure.cause = error3;
+        throw failure;
       }
-      if (structuredAnswer) value = { ...state.partial, ...value };
-      if (node.type === "bpmn:UserTask") value = normalizeSplitEnums(node.contract, value, key);
-      if (options.partial) {
-        const { required, ...partialSchema } = node.contract.output_schema;
-        verifySplitValue(partialSchema, value, key + " partial outputs");
-        recordEvent(state, "partial-response", key, { fields: Object.keys(value), inputs: structuredClone(inputs), rawResponse, outputs: structuredClone(value) });
-        state.partial = value;
-        state.responseId = randomUUID();
-        await saveState(filename, state);
-        return report(state, model);
-      }
-      verifySplitOutput(node.contract, value, inputs, key);
       const actor = node.type === "bpmn:UserTask" ? "user" : node.type === "bpmn:ServiceTask" ? "service" : "agent";
       recordEvent(state, "completed", key, {
         actor,
@@ -31426,7 +31453,7 @@ function answerDecision(state, model, definitions, id, questionId, answer) {
 import { randomUUID as randomUUID5 } from "node:crypto";
 import { parseArgs } from "node:util";
 if (process.argv.length === 3 && process.argv[2] === "--version") {
-  console.log(true ? "0.8.3" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
+  console.log(true ? "0.8.6" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
   process.exit(0);
 }
 try {
@@ -31551,10 +31578,20 @@ Repeat --run-dir on every command when start used it. After an error, run next w
     }
   }
 } catch (error3) {
-  if (process.argv.includes("--json") && ["output_validation", "validation_retry_limit"].includes(error3.code)) {
+  if (process.argv[2] === "split-run" && process.argv.includes("--json")) {
+    console.error(JSON.stringify({
+      code: typeof error3.code === "string" && error3.code.startsWith("split_") ? error3.code : "split_execution_failed",
+      runId: error3.runId,
+      step: error3.step,
+      revision: error3.revision
+    }));
+  } else if (process.argv.includes("--json") && ["output_validation", "validation_retry_limit"].includes(error3.code)) {
     console.error(JSON.stringify({ code: error3.code, step: error3.step, retryable: error3.retryable, attempts: error3.attempts, retryLimit: error3.retryLimit, message: error3.message }));
   } else {
     console.error(`[miku-bpmn] ${error3.message}`);
+    if (error3.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION" && /^Unknown option '--input(?:=|')/.test(error3.message)) {
+      console.error("Use --inputs JSON to pass starting values.");
+    }
   }
   process.exitCode = 1;
 }
