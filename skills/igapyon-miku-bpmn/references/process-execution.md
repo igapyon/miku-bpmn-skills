@@ -26,6 +26,13 @@ In a Git repository, confirm that the intended path is ignored before writing, f
 
 Keep files needed for resumption or recovery until the work is complete. Save deliverables at their designated destinations.
 
+Before starting a run that invokes another tool, check where that tool writes
+its logs, staging files, and results. A writable BPMN run directory alone does
+not ensure the tool can write to the project. Check these locations in the
+actual executor's environment, including when an authorized sub-agent runs
+the Process. If a run has already ended at a failure, resolve the cause and
+reconcile any effects before starting a fresh run.
+
 ## Execution formats and routing
 
 The [markdown-v2 step profile](markdown-format.md) supports embedded steps. In split-v1, use Call Activities for child processes. The split-run CLI rejects embedded Sub-Processes and parallel gateways. An XML parser or diagram may still recognize these elements.
@@ -43,6 +50,12 @@ For markdown-v2 embedded steps, enter an embedded Sub-Process at its own start e
 - Present the remaining operations in order when the person wants them together and the same assignee has what they need to proceed without intervening agent work. End the group at any point that requires an agent check, input, or decision before the person can continue. Ask for one report when the group is complete, or the last completed operation and the reason if work stops.
 - Apply a change of guidance mode from the first incomplete operation. Both modes use the same User Tasks, task order, and completion conditions.
 
+For a GitHub User Task, name the action the person is waiting to take and
+link to the specific PR. For example, say “Waiting for you to click Ready for
+review on PR #501.” Request the result of that action. Give tag creation its
+own task when its target commit only becomes known after the merge. Show the
+verified tag name and exact target commit together.
+
 ## Resume from the result
 
 - Pause work that depends on unfinished human operations. A person may complete several operations before replying, even when the guidance started one at a time. Identify which operations the report covers and check the completion conditions using the evidence available. Ask about an unresolved operation only if its outcome is needed to continue.
@@ -53,6 +66,13 @@ For markdown-v2 embedded steps, enter an embedded Sub-Process at its own start e
 - A new response ID at the same User Task can mean the person requested reconsideration. When resuming a stale handoff, compare the saved and current inputs. Use `handoff.changedInputs` as a hint. Identify the current value, label the earlier proposal and the new proposal, and explain any change in the reason. Present the choices for the current proposal and wait for a fresh answer. If the proposal and reason are identical, say that the same proposal has returned for a new decision. A reply to the earlier request cannot authorize the new one.
 - If a handoff points to a different step or the run has ended, use the current status and instructions to decide what to present. Avoid repeating a prompt already shown for the current response ID.
 - If a human input is rejected, preserve the actual reply and inspect the same pending step and its declared choices. Normalize a reply only when its meaning uniquely matches a choice (for example, `Blue` to the declared code `blue`); then submit it once using the current response ID. If no choice matches, explain the available choices and ask the person to select again without suggesting a particular choice. A request to continue is not a choice or a report that an operation is complete.
+
+When handing a waiting run to another executor, pass the CLI path, run
+directory, run ID, current task, and reference to the verified result that
+supports the next action. Include the observed response ID and re-read the
+current task with `split-run next` before responding. An executor finishing
+its turn can leave a Process waiting for the person's report. Record the
+Process as complete after its own end event.
 
 ### Recover after an interrupted state update
 

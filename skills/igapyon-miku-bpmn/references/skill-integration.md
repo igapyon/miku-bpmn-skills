@@ -67,6 +67,20 @@ distributed separately.
 - For a multi-record handoff, verify the destination before marking the source transferred. Save enough evidence to find that destination after an interruption. Reconcile it on retry before allocating another ID or creating another record.
 - When an existing runner owns an approval, keep that runner's approval and verification protocol. Leave the current step pending until the required decision is received. Preserve the exact reviewed artifact, run or handoff identity, and verified outcome on resume. A verified Issue receipt and approval to close the Issue are distinct checkpoints.
 
+For a parent Process that calls a release workflow, check the child outcome
+before advancing. A child can reach its end after reporting that no work was
+done or that an operation stopped. Where the child does not expose a typed
+success result, add a parent verification task that reads the actual runner
+receipt and selects the continuation explicitly.
+
+For a bundled-skill update, build and inspect the archive after applying the
+new pins and version. Verify the lock against the adopted upstream commits and
+the archive against the version being published. Pass the published PR URL and
+head to the human tasks. After the person reports a merge, verify that exact
+PR and use its merge commit for tag verification. Resolve annotated tags to
+their target commit before comparison. A deleted PR branch can still be
+verified through the saved PR identity and merge result.
+
 ## Verify source, installation and compatibility
 
 Definition validation and simulated task responses establish that the Process can traverse the expected steps. A run using the real CLI and isolated output establishes that the command handoff works. Invoke the installed skill through its normal request in a new conversation to check that the agent selects the right Process and returns or hands off as intended. Record which checks actually ran.
