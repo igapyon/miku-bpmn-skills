@@ -17480,7 +17480,30 @@ async function resolveSplitDefinition(target, definitionRoot) {
 // src/split-contract.mjs
 var import_ajv = __toESM(require_ajv(), 1);
 var import_yaml = __toESM(require_dist(), 1);
-var ajv = new import_ajv.default({ allErrors: true, ownProperties: true });
+var ajvOptions = { allErrors: true, ownProperties: true };
+var ajv = new import_ajv.default(ajvOptions);
+function compile(schema) {
+  return (JSON.stringify(schema).includes('"$id":') ? new import_ajv.default(ajvOptions) : ajv).compile(schema);
+}
+function partialSplitSchema(schema) {
+  if (!schema || typeof schema !== "object") return schema;
+  const {
+    required,
+    minProperties,
+    dependentRequired,
+    dependentSchemas,
+    dependencies,
+    if: condition,
+    then,
+    else: otherwise,
+    not,
+    anyOf,
+    oneOf,
+    allOf,
+    ...rest
+  } = schema;
+  return allOf ? { ...rest, allOf: allOf.map(partialSplitSchema) } : rest;
+}
 function readSplitContracts(markdown, ids) {
   const contracts = /* @__PURE__ */ new Map();
   let anchor;
@@ -17514,7 +17537,7 @@ function readSplitContracts(markdown, ids) {
           }
           contracts.set(anchor, { ...contract, bindings });
           for (const key of ["input_schema", "output_schema"]) {
-            if (contract[key]) ajv.compile(contract[key]);
+            if (contract[key]) compile(contract[key]);
           }
           if (contract.enums !== void 0) {
             if (!contract.enums || typeof contract.enums !== "object" || Array.isArray(contract.enums) || !Object.keys(contract.enums).length) {
@@ -17548,7 +17571,7 @@ function readSplitContracts(markdown, ids) {
 }
 function verifySplitValue(schema, value, label) {
   if (!schema) return;
-  const validate = ajv.compile(schema);
+  const validate = compile(schema);
   if (!validate(value)) throw new Error(label + ": " + ajv.errorsText(validate.errors));
 }
 function normalizeSplitEnums(contract, value, label) {
@@ -30111,7 +30134,7 @@ async function splitCommand(command, file, options) {
   const xml2 = await readFile(base + ".bpmn", "utf8");
   const siblingIds = (await readdir(dirname2(entry), { withFileTypes: true })).filter((item) => item.isFile() && item.name.endsWith(".bpmn")).map((item) => item.name.slice(0, -5));
   const root = await readBpmn(xml2, [...siblingIds, ...options["call-target"] ?? []]);
-  const [process2] = root.rootElements.filter((node) => node.$type === "bpmn:Process");
+  const [process2, ...otherProcesses] = root.rootElements.filter((node) => node.$type === "bpmn:Process");
   const elements = [process2, ...walk(process2)];
   if (process2.id !== key) throw new Error("Expected process ID " + key);
   const ids = /* @__PURE__ */ new Set();
@@ -30203,7 +30226,11 @@ async function splitCommand(command, file, options) {
     const body = markdownLines.slice(range.line, range.endLine).join("\n").replace(/^\x60\x60\x60miku[ \t]*\n[\s\S]*?^\x60\x60\x60[ \t]*(?:\n|$)/gm, "").trim();
     return [id, { body, line: range.line }];
   }));
-  return { id: key, namespace: root.targetNamespace, imports: (root.imports ?? []).map((item) => ({
+  const unsupported = [
+    ...otherProcesses.map((node) => (node.id ?? "(no ID)") + ": a second Process in the same file"),
+    ...elements.flatMap((node) => unsupportedFeatures(node).map((feature) => node.id + ": " + feature))
+  ];
+  return { id: key, unsupported, namespace: root.targetNamespace, imports: (root.imports ?? []).map((item) => ({
     location: item.location,
     namespace: item.namespace
   })), contracts, instructions, elements: elements.map((node) => ({
@@ -30216,6 +30243,20 @@ async function splitCommand(command, file, options) {
     to: node.targetRef?.id,
     condition: node.conditionExpression?.body
   })) };
+}
+function unsupportedFeatures(node) {
+  const found = [];
+  if (node.loopCharacteristics) found.push("loop or multi-instance marker");
+  if (node.eventDefinitions?.length || node.eventDefinitionRef?.length) found.push("event definition");
+  if (node.isForCompensation) found.push("compensation marker");
+  for (const name2 of ["startQuantity", "completionQuantity"]) {
+    if (node[name2] !== void 0 && node[name2] !== 1) found.push(name2 + " other than 1");
+  }
+  if (node.$type === "bpmn:SequenceFlow" && node.conditionExpression && node.sourceRef.$type !== "bpmn:ExclusiveGateway") {
+    found.push("condition on a flow that does not leave an Exclusive Gateway");
+  }
+  if (node.default && node.$type !== "bpmn:ExclusiveGateway") found.push("default flow outside an Exclusive Gateway");
+  return found;
 }
 function* walk(owner) {
   for (const node of owner.flowElements ?? []) {
@@ -30265,6 +30306,7 @@ async function acquireStateLock(lock, contents) {
     await writeFile2(lock, contents, { flag: "wx", mode: 384 });
   } catch (error3) {
     if (error3.code === "EEXIST") {
+      error3.locked = true;
       error3.message += "; state is locked; stop and verify all processes using this state before any recovery; do not remove the lock while a process may be running";
     }
     throw error3;
@@ -30283,11 +30325,13 @@ async function load(file) {
     });
     hash.update(extension).update(String(bytes.length)).update(":").update(bytes);
   }
+  if (model.unsupported.length) throw new Error("Unsupported BPMN features:\n" + model.unsupported.join("\n"));
   const elements = model.elements.slice(1).map((node) => ({ ...node, contract: model.contracts[node.id], instruction: model.instructions[node.id] }));
   const nodes = new Map(elements.filter((node) => node.type !== "bpmn:SequenceFlow").map((node) => [node.id, node]));
   const edges = elements.filter((node) => node.type === "bpmn:SequenceFlow");
   const starts = [...nodes.values()].filter((node) => node.type === "bpmn:StartEvent");
   if (starts.length !== 1) throw new Error("Expected one start event");
+  if (nodes.has("input")) throw new Error("Reserved step ID: input refers to the process inputs; rename the step");
   for (const node of nodes.values()) {
     if (node.contract?.effect && node.type !== "bpmn:ServiceTask") throw new Error("External effect requires a Service Task at " + node.id);
     const outgoing = edges.filter((edge) => edge.from === node.id);
@@ -30449,6 +30493,7 @@ async function checkSplitDirectory(directory) {
   if (issues.length) throw new Error(issues.join("\n"));
   return { definitions: files.length, files };
 }
+var kinds = { "bpmn:Task": "task", "bpmn:UserTask": "user", "bpmn:ServiceTask": "service" };
 function report(state, model) {
   const node = model.nodes.get(state.current);
   const key = model.id + "#" + node.id;
@@ -30470,6 +30515,14 @@ function report(state, model) {
     equalsInputs: node.contract?.equals_inputs,
     partial: state.partial
   };
+  if (state.routeFailure) {
+    return { ...run, status: "route_failed", next: {
+      ...details,
+      kind: kinds[node.type],
+      outputs: state.routeFailure.outputs,
+      reason: state.routeFailure.reason
+    } };
+  }
   if (state.pending) {
     return { ...run, status: "reconcile_required", next: {
       ...details,
@@ -30477,13 +30530,13 @@ function report(state, model) {
       executionId: state.pending.executionId
     } };
   }
-  const kind = { "bpmn:Task": "task", "bpmn:UserTask": "user", "bpmn:ServiceTask": "service" }[node.type];
+  const kind = kinds[node.type];
   const answers = kind === "user" && !details.outputSchema ? ["approve", "revise", "cancel"] : void 0;
   return { ...run, status: "waiting", next: { ...details, kind, answers } };
 }
 function eventVisit(kind, previous) {
   const visit = previous?.visit ?? 0;
-  const begins = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(kind) || kind === "partial-response" && previous?.kind !== "partial-response" || kind === "completed" && !["effect-started", "reconciled", "partial-response"].includes(previous?.kind);
+  const begins = ["legacy", "start", "flow", "call", "effect-started", "end"].includes(kind) || kind === "partial-response" && !["partial-response", "route-failed"].includes(previous?.kind) || ["completed", "route-failed"].includes(kind) && !["effect-started", "reconciled", "partial-response", "route-failed"].includes(previous?.kind);
   return begins ? visit + 1 : visit || 1;
 }
 function recordEvent(state, kind, key, details = {}) {
@@ -30543,7 +30596,7 @@ async function historyDiagram(state, process2) {
   for (const event of historyReport(state).events) {
     if (!event.key.startsWith(prefix2)) continue;
     const id = event.key.slice(prefix2.length);
-    if (["start", "flow", "call", "completed", "end", "legacy", "partial-response", "effect-started", "reconciled"].includes(event.kind)) {
+    if (["start", "flow", "call", "completed", "end", "legacy", "partial-response", "effect-started", "reconciled", "route-failed"].includes(event.kind)) {
       visited.add(id);
       visits.set(id, event.visit);
     }
@@ -30644,19 +30697,40 @@ function splitFailure(code, message, state) {
     revision: state.revision
   });
 }
+var operationOptions = {
+  start: ["definition-root", "inputs", "work-dir", "stop-after"],
+  next: ["handoff"],
+  history: ["mermaid", "process"],
+  respond: ["value", "allow-handlers", "partial"],
+  reconcile: ["allow-handlers"]
+};
+function usageError(message) {
+  return Object.assign(new Error(message), { code: "split_usage" });
+}
 async function runSplit(args, options) {
   const [operation, target, token] = args;
-  if (!["start", "next", "history", "respond", "reconcile"].includes(operation) || args.length !== (["respond", "reconcile"].includes(operation) ? 3 : 2)) throw new Error("Usage: split-run start|next|history|respond|reconcile TARGET");
-  if (options.outputs !== void 0) throw new Error("split-run respond uses --value");
+  if (!["start", "next", "history", "respond", "reconcile"].includes(operation) || args.length !== (["respond", "reconcile"].includes(operation) ? 3 : 2)) throw usageError("Usage: split-run start|next|history|respond|reconcile TARGET");
+  if (options.outputs !== void 0) throw usageError("split-run respond uses --value");
+  const accepted = ["run-dir", "json", ...operationOptions[operation]];
+  const unused = Object.keys(options).filter((name2) => options[name2] !== void 0 && !accepted.includes(name2));
+  if (unused.length) throw usageError("split-run " + operation + " does not use " + unused.map((name2) => "--" + name2).join(", "));
   const directory = splitRunDirectory(options);
   if (operation === "start") await mkdir(directory, { recursive: true });
   const runId = operation === "start" ? randomUUID() : target;
-  if (!/^[a-f0-9-]{36}$/.test(runId)) throw new Error("Invalid run ID");
+  if (!/^[a-f0-9-]{36}$/.test(runId)) throw usageError("Invalid run ID");
   const filename = join2(directory, runId + ".json");
   const lock = filename + ".lock";
+  const coded = (code, error3, message = error3.message) => Object.assign(new Error(message, { cause: error3 }), { code, runId: operation === "start" ? void 0 : runId });
   const missingState = (error3) => {
+    if (error3.locked) throw coded("split_locked", error3);
     if (error3.code !== "ENOENT") throw error3;
-    throw new Error("Run state not found for " + runId + " in " + directory, { cause: error3 });
+    throw coded("split_run_not_found", error3, "Run state not found for " + runId + " in " + directory);
+  };
+  const invalidDefinition = (error3) => {
+    throw coded("split_invalid_definition", error3);
+  };
+  const invalidInputs = (error3) => {
+    throw coded("split_invalid_inputs", error3);
   };
   if (operation === "history") {
     const state = prepareState(JSON.parse(await readFile2(filename, "utf8").catch(missingState)), runId);
@@ -30667,8 +30741,8 @@ async function runSplit(args, options) {
     let state;
     let tree;
     if (operation === "start") {
-      const { file, root } = await resolveSplitDefinition(target, options["definition-root"]);
-      tree = await loadTree(file, root);
+      const { file, root } = await resolveSplitDefinition(target, options["definition-root"]).catch(invalidDefinition);
+      tree = await loadTree(file, root).catch(invalidDefinition);
       const stopAfter = options["stop-after"];
       if (stopAfter) {
         const [process2, step2, extra] = stopAfter.includes("#") ? stopAfter.split("#") : [tree.rootModel.id, stopAfter];
@@ -30677,11 +30751,16 @@ async function runSplit(args, options) {
           throw new Error("--stop-after must identify a task or Call Activity");
         }
       }
-      const given = JSON.parse(options.inputs ?? "{}");
-      if (!given || typeof given !== "object" || Array.isArray(given)) throw new Error("--inputs requires a JSON object");
       const contract = tree.rootModel.contract;
-      const inputs = { ...contract?.input_defaults, ...given };
-      verifySplitValue(contract?.input_schema, inputs, tree.rootModel.id + " inputs");
+      let inputs;
+      try {
+        const given = JSON.parse(options.inputs ?? "{}");
+        if (!given || typeof given !== "object" || Array.isArray(given)) throw new Error("--inputs requires a JSON object");
+        inputs = { ...contract?.input_defaults, ...given };
+        verifySplitValue(contract?.input_schema, inputs, tree.rootModel.id + " inputs");
+      } catch (error3) {
+        invalidInputs(error3);
+      }
       state = {
         version: 1,
         revision: 0,
@@ -30699,12 +30778,16 @@ async function runSplit(args, options) {
         events: []
       };
       recordEvent(state, "start", tree.rootModel.id + "#" + state.current);
-      advance2(state, tree, false);
+      try {
+        advance2(state, tree, false);
+      } catch (error3) {
+        throw coded("split_route_failed", error3);
+      }
     } else {
       state = prepareState(JSON.parse(await readFile2(filename, "utf8").catch(missingState)), runId);
-      tree = await loadTree(state.file, state.definitionRoot);
+      tree = await loadTree(state.file, state.definitionRoot).catch(invalidDefinition);
       const model = tree.models.get(state.process);
-      if (state.signature !== tree.signature) throw new Error("Definition changed since start");
+      if (state.signature !== tree.signature) throw splitFailure("split_definition_changed", "Definition changed since start", state);
       if (operation === "next") return report(state, model);
       if (token !== state.responseId) throw splitFailure("split_stale_response", "Stale response ID", state);
       if (state.pending && operation !== "reconcile") throw splitFailure("split_reconcile_required", "Run split-run reconcile before retrying this operation", state);
@@ -30713,6 +30796,9 @@ async function runSplit(args, options) {
       if (state.stopped || node.type === "bpmn:EndEvent") throw splitFailure("split_finished", "Run is finished", state);
       const key = model.id + "#" + node.id;
       const inputs = resolveSplitInputs(node.contract, state.results, key);
+      if (state.routeFailure && node.type === "bpmn:ServiceTask") {
+        throw splitFailure("split_route_failed", "The result of " + key + " is saved, but no route can follow it: " + state.routeFailure.reason + ". The handler will not run again; fix the definition or handler and start a new run", state);
+      }
       const structuredAnswer = node.type === "bpmn:UserTask" && node.contract?.output_schema;
       if (options.partial && (!structuredAnswer || operation !== "respond")) throw new Error("--partial requires a structured User Task response");
       let value;
@@ -30764,10 +30850,10 @@ async function runSplit(args, options) {
         if (structuredAnswer) value = { ...state.partial, ...value };
         if (node.type === "bpmn:UserTask") value = normalizeSplitEnums(node.contract, value, key);
         if (options.partial) {
-          const { required, ...partialSchema } = node.contract.output_schema;
-          verifySplitValue(partialSchema, value, key + " partial outputs");
+          verifySplitValue(partialSplitSchema(node.contract.output_schema), value, key + " partial outputs");
           recordEvent(state, "partial-response", key, { fields: Object.keys(value), inputs: structuredClone(inputs), rawResponse, outputs: structuredClone(value) });
           state.partial = value;
+          delete state.routeFailure;
           state.responseId = randomUUID();
           await saveState(filename, state);
           return report(state, model);
@@ -30780,6 +30866,7 @@ async function runSplit(args, options) {
         failure.cause = error3;
         throw failure;
       }
+      const before = structuredClone(state);
       const actor = node.type === "bpmn:UserTask" ? "user" : node.type === "bpmn:ServiceTask" ? "service" : "agent";
       recordEvent(state, "completed", key, {
         actor,
@@ -30790,12 +30877,33 @@ async function runSplit(args, options) {
       });
       delete state.partial;
       delete state.pending;
+      delete state.routeFailure;
       state.results[node.id] = value;
       state.history.push(model.id + "#" + node.id);
       if (!state.frames.length && state.stopAfter === node.id || state.stopAfter === key) {
         state.stopped = true;
         recordEvent(state, "scope-complete", key);
-      } else advance2(state, tree, true);
+      } else {
+        try {
+          advance2(state, tree, true);
+        } catch (error3) {
+          const { executionId } = before.pending ?? {};
+          delete before.pending;
+          before.routeFailure = { outputs: value, reason: error3.message };
+          recordEvent(before, "route-failed", key, {
+            actor,
+            inputs: structuredClone(inputs),
+            outputs: structuredClone(value),
+            reason: error3.message,
+            ...rawResponse !== void 0 && { rawResponse },
+            ...executionId && { executionId }
+          });
+          await saveState(filename, before);
+          const failure = splitFailure("split_route_failed", error3.message, before);
+          failure.cause = error3;
+          throw failure;
+        }
+      }
     }
     await saveState(filename, state);
     return report(state, tree.models.get(state.process));
@@ -31453,7 +31561,7 @@ function answerDecision(state, model, definitions, id, questionId, answer) {
 import { randomUUID as randomUUID5 } from "node:crypto";
 import { parseArgs } from "node:util";
 if (process.argv.length === 3 && process.argv[2] === "--version") {
-  console.log(true ? "0.8.6" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
+  console.log(true ? "0.8.8" : JSON.parse(await readFile6(new URL("../package.json", import.meta.url), "utf8")).version);
   process.exit(0);
 }
 try {
@@ -31580,7 +31688,7 @@ Repeat --run-dir on every command when start used it. After an error, run next w
 } catch (error3) {
   if (process.argv[2] === "split-run" && process.argv.includes("--json")) {
     console.error(JSON.stringify({
-      code: typeof error3.code === "string" && error3.code.startsWith("split_") ? error3.code : "split_execution_failed",
+      code: typeof error3.code !== "string" ? "split_execution_failed" : error3.code.startsWith("ERR_PARSE_ARGS") ? "split_usage" : error3.code.startsWith("split_") ? error3.code : "split_execution_failed",
       runId: error3.runId,
       step: error3.step,
       revision: error3.revision

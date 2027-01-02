@@ -11,12 +11,12 @@ Service Task を含む場合は .mjs に対応する宣言を置きます。
 `// miku:anchor Read` を対応する処理の前に置きます。
 Mermaid のソースには生成時に `%% miku:anchor Read` が入ります。
 
-ソースではリポジトリ直下、配布 ZIP では展開先の直下で実行します。
+以下のコマンドは、この Skill のディレクトリ（`SKILL.md` がある場所）で実行します。
 
 ```sh
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs check skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs mermaid skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.mjs --id Read
+node scripts/miku-bpmn.mjs check examples/split/P90013/P90013-00000.bpmn
+node scripts/miku-bpmn.mjs mermaid examples/split/P90013/P90013-00000.bpmn
+node scripts/miku-bpmn.mjs locate examples/split/P90013/P90013-00000.mjs --id Read
 ```
 
 `mermaid --check` で生成差分を確認できます。locate は `--line` でも参照できます。
@@ -32,6 +32,15 @@ node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate skills/igapyon-miku-b
 | Call Activity | 子 Process を呼び出し、終了位置と結果を親に返す |
 | Exclusive Gateway | 条件による経路選択、または無条件の1本への合流 |
 
+次の指定を含む定義は、`split-run start` と `split-check` が要素の ID を示して拒否します。`check` と `mermaid` は閲覧用の図も扱うため、拒否しません。
+
+- 繰り返しと多重インスタンス、補償のマーカー、1 以外の startQuantity と completionQuantity
+- タイマー、エラーなどのイベント定義
+- 排他ゲートウェイ以外から出る矢印の条件と既定経路
+- 同じファイル内の2つ目の Process
+
+工程 ID の `input` は、プロセスの入力を参照する名前として予約しています。
+
 埋め込み Sub-Process と Parallel Gateway は split-run の実行対象外です。markdown-v2 のステップ実行では埋め込み工程を扱えます。XML の読み取りや図の表示だけでは実行可否を判定できません。
 
 ## P90013 を実行する
@@ -44,12 +53,12 @@ printf '%s\n' '{"version":"1.2.3"}' > "$work/version.json"
 ```
 
 ```sh
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir "$work/runs"
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value 承認 --run-dir "$work/runs"
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run start examples/split/P90013/P90013-00000.bpmn --run-dir "$work/runs" --work-dir "$work"
+node scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value '{"proposed":"1.2.4","reason":"模擬修正"}' --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --value 承認 --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run respond RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
 ```
 
 各操作では直前に示された応答 ID を使います。最後に `"$work/version.json"` の版数が `1.2.4` になったことを確認します。再検討を返すと提案に戻り、
@@ -57,7 +66,7 @@ node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run respond RUN_ID RES
 --allow-handlers は読取・更新工程で個別モジュールに Node.js の権限を与えます。
 ローカルで内容を確認した定義に対して使ってください。
 
-[親定義の見本](../skills/igapyon-miku-bpmn/examples/split/P90013/P90013-00001.bpmn) を指定すると、
+[親定義の見本](../examples/split/P90013/P90013-00001.bpmn) を指定すると、
 目的の確認、子プロセスでの版数更新、親での結果報告の順に進みます。
 子を中止したときも親に戻り、報告工程で子の終了位置を確認できます。
 
@@ -116,7 +125,7 @@ CLI は処理の開始前に実行 ID を保存します。処理の途中でエ
 `next` に `reconcile_required` が出ます。元の処理は止めたまま、同じ応答 ID を使います。
 
 ```sh
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run reconcile RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
+node scripts/miku-bpmn.mjs split-run reconcile RUN_ID RESPONSE_ID --allow-handlers --run-dir "$work/runs"
 ```
 
 照合関数は保存済みの実行 ID を受け取り、確かめた結果を返します。
@@ -130,7 +139,7 @@ node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run reconcile RUN_ID R
 
 ## 同梱例 P00004
 
-[仕様を検討する](../skills/igapyon-miku-bpmn/examples/bpmn/P00004/P00004-00000.md)
+[仕様を検討する](../examples/bpmn/P00004/P00004-00000.md)
 は分割形式で実行できます。split-run start にその隣の .bpmn を指定します。
 最初の工程は draft と Boolean の runDetail を返し、詳細検討の依頼と条件が
 揃っていれば指定モデルの工程に進みます。どちらの経路も仕様案を返して完了します。
@@ -149,26 +158,27 @@ mjs を伴わない例です。
 合流ゲートウェイの出辺が1本で条件がなければその辺へ進みます。
 P90013 の承認・再検討・中止の記法も使えます。
 
-[P00005 修正対応を計画する](../skills/igapyon-miku-bpmn/examples/bpmn/P00005/P00005-00000.md)
+[P00005 修正対応を計画する](../examples/bpmn/P00005/P00005-00000.md)
 では、詳細検討の条件が揃う場合に指定モデルの工程を通ります。
-[P00006 レビューする](../skills/igapyon-miku-bpmn/examples/bpmn/P00006/P00006-00000.md)
+[P00006 レビューする](../examples/bpmn/P00006/P00006-00000.md)
 では、対象と観点を整理し、選択した順に子プロセスを呼びます。
 各子の完了後は親の観点選択に戻り、残りがなければ集約結果を返します。
 
 ## 利用者の回答と実行範囲
 
-[P00003 改善要望を伝える](../skills/igapyon-miku-bpmn/examples/bpmn/P00003/P00003-00000.md)
+[P00003 改善要望を伝える](../examples/bpmn/P00003/P00003-00000.md)
 では文案までの経路と、利用者が送付して結果を報告する経路を扱います。
 送った場合の回答例は `--value '{"decision":"sent","evidence":"受付番号"}'` です。
 未送付を確認して再試行を選んだ場合は `retry` とその根拠を返します。
 結果が不明で確認中の場合は回答を確定せず、同じ工程で待ちます。
 
-[P00001 Agent Skill の新規作成](../skills/igapyon-miku-bpmn/examples/bpmn/P00001/P00001-00000.md)
+[P00001 Agent Skill の新規作成](../examples/bpmn/P00001/P00001-00000.md)
 の企画と名前の確認では、企画だけ確定した時点で
 `--partial --value '{"scope":"確認済みの初版範囲"}'` として保存できます。
 `next` の `partial` に確認済みの項目が出ます。新しい応答 ID で
 `--value '{"name":"採用名"}'` を返すと、両方が揃ったところで進みます。
 部分回答は出力契約を持つ User Task で使えます。
+部分回答では、渡した項目の型と値を検査します。`required` と、`if` / `then`、`anyOf` など項目の組み合わせによる条件は、回答を完了するときに検査します。
 
 親プロセスの途中までを依頼されたときは、開始時に
 `--stop-after P00001-00000-call-00003` のように親の Call Activity ID を指定します。
@@ -176,7 +186,7 @@ P90013 の承認・再検討・中止の記法も使えます。
 
 ## Issue 操作の承認
 
-[P00101 の分割定義](../skills/igapyon-miku-bpmn/examples/bpmn/P00101/P00101-00000.md)
+[P00101 の分割定義](../examples/bpmn/P00101/P00101-00000.md)
 では、作成・更新の判定と各操作の事前確認を別の工程として保持します。
 複数の条件は BPMN で `and` でつなげます。左から判定するため、
 作成と判定された場合だけ作成案の事前確認結果を読めます。
@@ -192,7 +202,7 @@ miku-scm の手順を使います。
 
 ## リリースの照合と途中終了
 
-[P00007 版数付きソフトウェアをリリースする](../skills/igapyon-miku-bpmn/examples/bpmn/P00007/P00007-00000.md)
+[P00007 版数付きソフトウェアをリリースする](../examples/bpmn/P00007/P00007-00000.md)
 では PR のマージ報告を受けてから、人の公開操作が必要かを判定します。
 どちらの経路でも、タグと公開版を照合したあとで次の作業ブランチに進みます。
 
@@ -207,7 +217,7 @@ miku ブロックの `equals_inputs: {tagCommit: expectedCommit}` は出力の t
 
 ## miku-soft のリリース
 
-[P00002 の分割定義](../skills/igapyon-miku-bpmn/examples/bpmn/P00002/P00002-00000.md)
+[P00002 の分割定義](../examples/bpmn/P00002/P00002-00000.md)
 は、版数と ZIP の準備、Draft PR の作成、利用者によるレビューとマージ、
 タグと公開状態の確認、次の作業ブランチの確認を、5つの子定義で進めます。
 
@@ -225,14 +235,14 @@ miku ブロックの `equals_inputs: {tagCommit: expectedCommit}` は出力の t
 
 ## 別ディレクトリの子定義
 
-[P00201](../skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.md)
+[P00201](../examples/bpmn/P00201/P00201-00000.md)
 は、更新があり配布物を確認できた場合に、隣のディレクトリにある
 P00002 を BPMN import で呼び出します。同梱例のルートを明示して開始します。
 
 ```sh
-node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start \
-  skills/igapyon-miku-bpmn/examples/bpmn/P00201/P00201-00000.bpmn \
-  --definition-root skills/igapyon-miku-bpmn/examples/bpmn \
+node scripts/miku-bpmn.mjs split-run start \
+  examples/bpmn/P00201/P00201-00000.bpmn \
+  --definition-root examples/bpmn \
   --run-dir /tmp/p00201-runs
 ```
 
@@ -254,8 +264,8 @@ split-check に定義のディレクトリを指定すると、子ディレク�
 工程の到達性と終了までの経路を調べます。問題があれば対象ファイルと
 理由をまとめて報告し、異常終了します。検査中に個別の .mjs は実行しません。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-check skills/igapyon-miku-bpmn/examples/bpmn
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-check skills/igapyon-miku-bpmn/examples/split
+    node scripts/miku-bpmn.mjs split-check examples/bpmn
+    node scripts/miku-bpmn.mjs split-check examples/split
 
 配布 ZIP のビルドでは、収録予定の CLI とファイルだけを使って
 同梱例と P90013 を検査してから ZIP にします。外部のサービスや Git 操作の
@@ -278,8 +288,8 @@ ID と関数名が異なる場合は、たとえば {"read-version": readVersion
 擬似アンカーは無視します。
 生成図を編集した場合は BPMN から再生成してから位置を検索します。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate FILE.bpmn --line 11 --column 9
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs locate FILE.mjs --id Read
+    node scripts/miku-bpmn.mjs locate FILE.bpmn --line 11 --column 9
+    node scripts/miku-bpmn.mjs locate FILE.mjs --id Read
 
 ## 別セッションで再開する
 
@@ -294,14 +304,14 @@ equalsInputs には出力を照合する入力が出ます。部分回答は par
 
 引き継ぎをファイルで渡す場合は、まだ存在しないパスを指定します。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir RUN_DIR --handoff /tmp/miku-bpmn-handoff.json
+    node scripts/miku-bpmn.mjs split-run next RUN_ID --run-dir RUN_DIR --handoff /tmp/miku-bpmn-handoff.json
 
 ファイルには run ID、run ディレクトリ、現在の待機情報を JSON で保存します。
 指定したファイルは上書きせず、所有者だけが読み書きできる権限で作ります。
 実行状態は run ディレクトリに残ります。引き継いだ側はファイルだけを指定して
 保存済みの run を開けます。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run resume /tmp/miku-bpmn-handoff.json
+    node scripts/miku-bpmn.mjs split-run resume /tmp/miku-bpmn-handoff.json
 
 resume は実行状態を読み、現在の応答 ID と次の工程を返します。保存時から
 状態が変わっていれば handoff.stale が true になります。保存ファイルに
@@ -333,8 +343,8 @@ run ID、run ディレクトリ、現在の応答 ID を使います。
 P00004 のような短い番号は、その親定義 P00004-00000 を選びます。
 P90013-00001 のように定義を指定することもできます。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start P00201 --run-dir /tmp/p00201-runs
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run start P00004 --run-dir /tmp/p00004-runs
+    node scripts/miku-bpmn.mjs split-run start P00201 --run-dir /tmp/p00201-runs
+    node scripts/miku-bpmn.mjs split-run start P00004 --run-dir /tmp/p00004-runs
 
 同梱例を ID で
 開始した場合は一覧のルートを使うので、別ディレクトリの子も参照できます。
@@ -343,7 +353,7 @@ P90013-00001 のように定義を指定することもできます。
 
 ## 実行履歴を見る
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR
+    node scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR
 
 events は保存された操作を番号順に返します。同じ工程を再訪した場合は、
 同じキーが別の番号で現れます。User Task の再訪で部分回答から始める場合、
@@ -362,7 +372,7 @@ rawResponse は CLI に渡した値です。共有する場合は、これらの
 同じ履歴を Mermaid で見るには --mermaid を追加します。現在位置を黄、
 通過した工程と矢印を青で表示し、複数回実行された工程には回数を添えます。
 
-    node skills/igapyon-miku-bpmn/scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR --mermaid > /tmp/run-history.mmd
+    node scripts/miku-bpmn.mjs split-run history RUN_ID --run-dir RUN_DIR --mermaid > /tmp/run-history.mmd
 
 既定では現在のプロセスを表示します。子で待機中に親を指定すると、呼び出し元を強調します。
 終了して親へ戻った後に子の経路を
@@ -370,3 +380,32 @@ rawResponse は CLI に渡した値です。共有する場合は、これらの
 図は標準出力に出し、元の .mmd と実行記録は更新しません。実行開始時と
 定義が異なる場合は、経路と図の対応を保てないため図の生成を停止します。
 その場合も JSON の履歴は参照できます。
+
+### 経路を決められない結果
+
+工程の結果を受理した後で、一致する分岐がない、子の入力が契約に合わないなどの問題が見つかると、CLI は結果を保存して `split_route_failed` で終了します。`next` の status は `route_failed` になり、`next.outputs` に保存した結果、`next.reason` に理由が入ります。
+
+Task と User Task では、同じ応答 ID で訂正した結果を `respond` に渡せます。Service Task の処理は再実行しません。保存された結果を確認し、定義か処理を直して新しい run を開始します。
+
+### split-run のエラー形式
+
+`split-run start`、`next`、`history`、`respond`、`reconcile` に `--json` を指定すると、失敗時の標準エラーに JSON を出力します。成功時の出力と終了コードは従来どおりです。エラーには `code` があり、特定できる場合は `runId`、`step`、`revision` も含みます。入力値やハンドラー例外の原文を含めません。理由の文が必要な場合は `--json` を外して確認します。
+
+| code | 意味 |
+| --- | --- |
+| split_stale_response | 応答 ID が現在の値と異なる |
+| split_reconcile_required | 外部処理が照合待ち |
+| split_no_pending_effect | 照合対象の外部処理がない |
+| split_reconcile_unknown | 外部処理の結果を確定できない |
+| split_finished | 実行が完了済み |
+| split_invalid_response | 応答の形式または値を受理できない |
+| split_route_failed | 工程の結果に続く経路を決められない。開始直後なら run は作られない |
+| split_invalid_inputs | 開始時の入力を受理できない |
+| split_invalid_definition | 定義を読み込めない、または対応していない指定がある |
+| split_definition_changed | 開始後に定義が変更された |
+| split_run_not_found | 指定した保存先に run がない |
+| split_locked | 別の処理が run を使用中、または中断後のロックが残っている |
+| split_usage | 引数が誤っている、またはその操作で使わないオプションがある |
+| split_execution_failed | その他の実行失敗 |
+
+引き継ぎからの `resume` は既存の構文で実行します。保存済みイベントは `split-run history` で確認できます。

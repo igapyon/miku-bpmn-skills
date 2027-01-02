@@ -1,6 +1,6 @@
 # TODO
 
-版数の正本は `package.json` です。新規定義は [分割形式](docs/process-file-format.md) を基本とし、順序と分岐を BPMN XML、作業指示と契約を Markdown に書きます。XML の読み書きには bpmn-moddle を使い、Node.js 用の単一 mjs を配布します。
+版数の正本は `package.json` です。新規定義は [分割形式](skills/igapyon-miku-bpmn/references/process-file-format.md) を基本とし、順序と分岐を BPMN XML、作業指示と契約を Markdown に書きます。XML の読み書きには bpmn-moddle を使い、Node.js 用の単一 mjs を配布します。
 
 ## これから決めること
 
@@ -13,7 +13,7 @@
 
 ## 過去のリリースの確認事項
 
-- [ ] **公開 Release の配布 ZIP を確認する。** `v0.5.8` の公開後に確認します。GitHub Actions の実行結果と、Release への配布 ZIP の添付を確認します。
+- [x] **公開 Release の配布 ZIP を確認する。** `v0.5.8` の GitHub Actions が成功し、Release に `igapyon-miku-bpmn-skills-0.5.8.zip` が添付されていることを 2027-01-02 に確認した。
 
 ## 初版で確かめること
 

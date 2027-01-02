@@ -1,6 +1,6 @@
 ---
 name: igapyon-miku-bpmn
-description: Integrate BPMN into existing Agent Skill operations (既存機能のBPMN化), discover reusable processes from miku-daybook activities and related tasks, define them with BPMN, run saved processes, and assemble parent processes. Use when the user asks to discover, define, assemble, run, or refine a miku-bpmn process, or explicitly invokes this skill, including 「miku-bpmn コミットして push して」 to run P00002.
+description: Integrate BPMN into existing Agent Skill operations (既存機能のBPMN化), discover reusable processes from miku-daybook activities and related tasks, define them with BPMN, run saved processes, and assemble parent processes. Use when the user asks to discover, define, assemble, run, or refine a miku-bpmn process, or explicitly invokes this skill.
 ---
 
 # miku-bpmn
@@ -35,7 +35,7 @@ If a Process updates the CLI that runs it, follow [runtime update and resumption
 
 1. Follow the [process discovery guidance](references/process-mining.md). Read the miku-daybook activities selected by the user and any related tasks. Use activities to identify the work actually done, its order, decision points, and results. Distinguish work observed in an activity from proposals recorded there. Use task records for the job's purpose, completion conditions, and reported progress or remaining work. Identify plans and status from task records as such, and label any inferences made during discovery.
 2. Present a reusable process candidate in the conversation with its purpose, required inputs, tasks, decision criteria, outputs, and completion conditions. Link to the supporting activities and any related tasks used, and identify the evidence for any inferred step. If several activities describe the same work, show shared steps and meaningful differences.
-3. Save a definition when the user asks to save it or adopts the candidate as a definition. When the project and daybook roots are separate, omit links and paths to daybook records from the saved definition and other project-facing text. Record the link to the saved definition in the daybook activity using the daybook workflow. Preserve existing task IDs when editing. For a new definition, default to the split-v1 format used in the bundled examples unless the user specifies another format. Keep the BPMN and Markdown files next to each other with the same base name, refer to the BPMN element IDs from the Markdown, and generate the Mermaid diagram from the BPMN. Use the BPMN model for ordering and branching and the instructions for task behavior. Ask for clarification if they conflict.
+3. Save a definition when the user asks to save it or adopts the candidate as a definition. When the project and daybook roots are separate, omit links and paths to daybook records from the saved definition and other project-facing text. Record the link to the saved definition in the daybook activity using the daybook workflow. Preserve existing task IDs when editing. For a new definition, default to the split-v1 format used in the bundled examples unless the user specifies another format. Read the [split-v1 format reference](references/process-file-format.md) before writing or editing one, and run `node scripts/miku-bpmn.mjs split-check DIR` on the result. Keep the BPMN and Markdown files next to each other with the same base name, refer to the BPMN element IDs from the Markdown, and generate the Mermaid diagram from the BPMN. Use the BPMN model for ordering and branching and the instructions for task behavior. Ask for clarification if they conflict.
 
 ## Assemble and present a parent Process
 
@@ -69,14 +69,15 @@ when the person has answered only part of the question. Set --stop-after at star
 Use the full process ID and step ID joined by # for a step inside a child Process. Execute Service Tasks
 with `--allow-handlers` only for trusted local code. If the run reports
 `reconcile_required`, use `split-run reconcile RUN_ID RESPONSE_ID --allow-handlers`
-to check the recorded operation before another attempt. Use `locate FILE --id ID`
+to check the recorded operation before another attempt. If the run reports
+`route_failed`, follow [recovery from a result with no route](references/process-execution.md#recover-from-a-result-with-no-route). Use `locate FILE --id ID`
 to find corresponding source anchors and `mermaid FILE.bpmn --check` to check the figure.
 The P90013 split example uses a disposable working directory and a mock version.json.
 
 
 For a saved definition marked markdown-v2, use the [Markdown CLI guide](references/markdown-format.md) and drive supported sequential steps with the bundled CLI. Use the returned step and actual evidence to decide what to execute, ask or report. Keep internal JSON out of user messages.
 
-When the user invokes `miku-bpmn` or `igapyon-miku-bpmn` and uses the documented shortcut `コミットして push して`, load [P00002 — miku-soft の GitHub Release](examples/bpmn/P00002/P00002-00000.md) and run it as if the user requested it by ID. Use any target, version inputs, and scope limits supplied with the shortcut.
+Run a release Process such as [P00002 — miku-soft の GitHub Release](examples/bpmn/P00002/P00002-00000.md) when the user names it or asks for a release. A request only to commit and push, such as 「miku-bpmn コミットして push して」, does not authorize a version change, PR or release. Commit and push within that scope, or ask when the user may want the release Process.
 
 When the user invokes miku-bpmn to perform a job and the requested Process is unclear, use the [candidate selection guide](references/process-execution.md#select-a-matching-process) and proceed with a clearly matching Process within the authorized scope. Ask only when the choice or scope needs a decision.
 

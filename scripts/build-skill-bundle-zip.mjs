@@ -15,7 +15,7 @@ const skill = "skills/igapyon-miku-bpmn";
 const skillRoot = path.join(root, skill);
 const output = path.join(root, "bundle");
 const zipName = `igapyon-miku-bpmn-skills-${version}.zip`;
-const bundleFiles = ["README.md", "LICENSE", "TODO.md", "package.json", "docs/miku-soft-reference.md", "docs/process-file-format.md"];
+const bundleFiles = ["README.md", "LICENSE", "TODO.md", "package.json", "docs/miku-soft-reference.md"];
 const excluded = new Set([".DS_Store", ".git", "node_modules"]);
 const skillScratch = new Set([".codex", "tmp", "output", "state"]);
 
@@ -43,14 +43,7 @@ try {
   for (const file of bundleFiles) {
     const destination = path.join(contents, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
-    const source = path.join(root, file);
-    if (file === "README.md") {
-      const readme = fs.readFileSync(source, "utf8")
-        .replace("](docs/process-design.md)", "](https://github.com/igapyon/miku-bpmn-skills/blob/devel/docs/process-design.md)");
-      fs.writeFileSync(destination, readme);
-    } else {
-      fs.copyFileSync(source, destination);
-    }
+    fs.copyFileSync(path.join(root, file), destination);
   }
 
   fs.cpSync(skillRoot, path.join(contents, skill), {

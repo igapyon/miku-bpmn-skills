@@ -80,7 +80,28 @@ If a CLI process stops or its response is lost, do not assume the update failed 
 
 If a lock blocks that read, stop and establish that every process using this state has stopped and that no new process can start during recovery. If that cannot be established, leave the lock and state untouched and report the blocker. Follow the local recovery procedure only after exclusive access is established; a PID or elapsed time alone does not establish that it is safe to remove a lock. After recovery, read the canonical state again. Temporary state files may be incomplete or may not represent the committed state; do not promote them as the saved state based on their presence alone.
 
-### Recover from rejected outputs
+### Recover from rejected split-run responses
+
+When `split-run respond` rejects a value, the run stays at the same step with the same response ID. The error message names the fields that failed. With `--json` the error contains `code: "split_invalid_response"`, the run ID, step and revision, but not the reason; omit `--json` when you need it.
+
+- For an agent task, read the step with `next`, then correct the value using only the instruction, current inputs and available evidence. The CLI does not count or limit rejections, so stop after two corrected submissions and report the unresolved condition.
+- For a User Task, follow the rules for rejected human input above.
+- If an `equals_inputs` check fails, compare the actual target with the expected input and report the difference. Never copy the expected value into the output to pass the check.
+- For a Service Task that may have started, follow `reconcile_required` instead of resubmitting.
+
+### Recover from a result with no route
+
+`split_route_failed` means the result was accepted and saved, but no route can follow it. Read the step with `next`: status `route_failed` returns the saved result in `next.outputs` and the cause in `next.reason`. Do not repeat the work that produced the result.
+
+- For an agent task or User Task, correct the result with the same response ID only when the instruction and evidence support it. A User Task correction needs the person's answer.
+- A Service Task is not run again. Report the saved result and the cause, then fix the definition or handler and start a new run after checking any effect already applied.
+- Do not continue such a run with miku-bpmn 0.8.6 or earlier, which can run the Service Task again.
+
+When `start` itself returns this code, no run was created.
+
+### Recover from rejected markdown-v2 outputs
+
+These rules apply to the managed `run` commands for markdown-v2 definitions.
 
 - Include `--json` when submitting an AI output with managed CLI so a rejection includes `code: "output_validation"`, the step ID, retryability and reason. Then read the current run with `next` before preparing another response. Confirm that the reported step is still current and use the state’s current inputs, expected output types, task body and saved `lastValidationError`. A rejected response is not saved; reuse the current response ID if the same step is pending.
 - When `retryable` is `true`, the task has no declared external effect or independent verification. Correct the output using only the task instructions, current inputs and available evidence. The CLI persists the rejection count for the response ID and allows at most two corrected submissions across run resumptions. After each accepted response, follow the returned state before deciding the next action.
